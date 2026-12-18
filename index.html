@@ -1374,12 +1374,12 @@ for(let i=0;i<60;i++)fire.setMatrixAt(i,dummy.matrix);
 
 // ------------------------------------------------------------ car physics state
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-const STOCK={topSpeed:120,zeroSixty:7,torque:245,redline:7000,finalDrive:3.6,nosBoost:2.3,nosCharges:5,nosRefill:7,drive:'rwd',brakes:1,brakeBias:0.6,steerLow:0.62,steerHigh:0.13,steerRate:3.5,grip:1.12,cornering:8.5,hbGrip:0.8,mass:1300,cg:0,ks:32000,kd:3600,arb:14000,ride:0.5,downforce:0,loadSens:0.12,abs:true,tc:false,toughness:1,color:'#d8402c',model:'sedan',length:4.3,width:1.85,bodyHeight:0.5,cabinHeight:0.55,cabinLength:2.1,cabinPos:-0.2,wheelbase:2.7,wheelRadius:0.34};
+const STOCK={topSpeed:120,zeroSixty:7,torque:245,redline:7000,finalDrive:3.6,nosBoost:2.3,nosCharges:5,nosRefill:7,drive:'rwd',brakes:1,brakeBias:0.6,steerLow:0.62,steerHigh:0.09,steerRate:3.5,grip:1.12,cornering:8.5,hbGrip:0.8,mass:1300,cg:0,ks:32000,kd:3600,arb:14000,ride:0.5,downforce:0,loadSens:0.12,abs:true,tc:false,steerAssist:true,engineBrake:1,toughness:1,color:'#d8402c',model:'sedan',length:4.3,width:1.85,bodyHeight:0.5,cabinHeight:0.55,cabinLength:2.1,cabinPos:-0.2,wheelbase:2.7,wheelRadius:0.34};
 const T=Object.assign({},STOCK);
 let MASS=1300,INV_M=1/MASS,CDA=0.95;
 const invI=V3(1/2160,1/2374,1/720);
 let WR=0.34;
-const CRR=0.014,RHO=1.225,REST=0.18;
+const CRR=0.015,RHO=1.225,REST=0.18;
 const GEARS=[3.4,2.2,1.5,1.1,0.85],REVG=3.2,IDLE=900;let FINAL=3.6,REDLINE=7000;
 const pos=V3(0,1.2,0),vel=V3(0,0,0),quat=new THREE.Quaternion(),qInv=new THREE.Quaternion(),angVel=V3(0,0,0);
 const fwd=V3(0,0,1),up=V3(0,1,0),right=V3(-1,0,0),force=V3(0,0,0),torque=V3(0,0,0);
@@ -1515,9 +1515,11 @@ function physicsStep(dt){
   if(!engineOK)throttle=0;
   if(race.state==='countdown'||mode==='jet'){throttle=0;brake=1;}
   car.throttle=throttle;car.brake=brake;car.handbrake=input.hb;
-  const steerMax=lerp(T.steerLow,T.steerHigh,clamp(speed/38,0,1));
+  let steerMax=lerp(T.steerLow,T.steerHigh,clamp(speed/38,0,1));
+  // steering assist: never ask the front tires for more than they can give — lock is capped near the angle that produces peak lateral grip at this speed
+  if(T.steerAssist&&speed>3&&!input.hb){const muEff=T.grip*ENV.w.grip*MODS.globalGrip;const kin=Math.atan(T.wheelbase*muEff*G/Math.max(speed*speed,1));steerMax=Math.min(steerMax,kin+0.07);}
   const steerTarget=(input.left-input.right)*steerMax;
-  const rate=(Math.abs(steerTarget)<Math.abs(car.steer)?T.steerRate*1.7:T.steerRate)*dt;
+  const rate=(Math.abs(steerTarget)<Math.abs(car.steer)?T.steerRate*1.7:T.steerRate)*lerp(1,0.4,clamp(speed/40,0,1))*dt;
   car.steer+=clamp(steerTarget-car.steer,-rate,rate);
   // ---- NOS
   if(input.nosPress){input.nosPress=false;if(car.nos.charges>0&&car.nos.timer<=0&&engineOK){if(!MODS.infiniteNos)car.nos.charges--;car.nos.timer=1.5;Sound.whoosh();}}
@@ -1565,6 +1567,8 @@ function physicsStep(dt){
   if(car.stall>0){car.stall-=dt;}
   const powerFactor=1-0.65*Math.min(1,car.dmg.engine);
   let eng=torqueCurve(car.rpm)*throttle*powerFactor;
+  // engine braking: closed throttle in gear drags the driven wheels (pumping + friction losses grow with rpm)
+  if(throttle<0.04&&engineOK&&contacts>0&&Math.abs(fwdSpeed)>1)eng=-T.torque*T.engineBrake*(0.06+0.14*clamp(car.rpm/REDLINE,0,1));
   if(car.rpm>REDLINE)eng*=0.15;
   if(car.shiftTimer>0)eng=0;
   if(nosOn)eng*=T.nosBoost;
@@ -2171,7 +2175,7 @@ const SPEC=[
   ['Drivetrain'],['drive','Driven wheels',['rwd','fwd','awd']],['finalDrive','Final drive ratio',2.5,5.5,0.05],['brakes','Brake strength ×',0.4,2,0.05],['brakeBias','Brake bias (front share)',0.3,0.85,0.01],
   ['Steering'],['steerLow','Lock at low speed (rad)',0.2,0.9,0.01],['steerHigh','Lock at high speed (rad)',0.05,0.4,0.01],['steerRate','Steer speed (rad/s)',1,10,0.1],
   ['Tires'],['grip','Grip (μ)',0.5,2,0.02],['cornering','Cornering stiffness',3,16,0.25],['loadSens','Load sensitivity',0,0.3,0.01],['hbGrip','Handbrake slide grip ×',0.2,1,0.05],
-  ['Driver aids'],['abs','ABS','check'],['tc','Traction control','check'],
+  ['Driver aids'],['abs','ABS','check'],['tc','Traction control','check'],['steerAssist','Steering assist (caps lock to grip)','check'],['engineBrake','Engine braking ×',0,2.5,0.1],
   ['Suspension & body'],['mass','Mass (kg)',700,3000,25],['cg','Center of gravity height (m)',-0.25,0.35,0.01],['ks','Spring stiffness (N/m)',10000,70000,1000],['kd','Damping (N·s/m)',500,9000,100],['arb','Anti-roll bar (N/m)',0,30000,1000],['ride','Suspension travel (m)',0.25,0.8,0.01],['downforce','Downforce (m²)',0,4,0.1],
   ['Damage'],['toughness','Toughness ×',0.3,5,0.1],
   ['Shape & looks'],['model','Car model',Object.assign({procedural:'Built-in shape (sliders below)'},MODEL_LABELS)],['color','Body color','color'],['length','Length (m)',3,6.5,0.05],['width','Width (m)',1.3,2.6,0.05],['bodyHeight','Body height (m)',0.25,1.2,0.01],['cabinHeight','Cabin height (m)',0,1,0.01],['cabinLength','Cabin length (m)',0.5,4.5,0.05],['cabinPos','Cabin position (m, + is forward)',-2,2,0.05],['wheelbase','Wheelbase (m)',1.6,5,0.05],['wheelRadius','Wheel radius (m)',0.22,0.6,0.01]
