@@ -1,6 +1,6 @@
 # Ridgeline — browser driving sim
 
-One HTML file, no build step. Open `index.html` in Chrome (desktop or phone) or play it on GitHub Pages.
+Play it on GitHub Pages (or any web server). `index.html` holds the whole game; `models/` has the car models and `js/GLTFLoader.js` loads them. Opened straight from disk the models can't load (browser security), so the game falls back to its built-in car shapes.
 
 - Rigid-body car with raycast suspension, slip-based tires, 5-speed auto, nitrous, zone damage with body deformation
 - Worlds: hills, flat, mountains, dunes, a drag-strip runway with live 0–60 / ¼-mile timing, and a six-lane highway full of traffic with real car-to-car collisions, wrecks and pile-ups
@@ -11,3 +11,7 @@ One HTML file, no build step. Open `index.html` in Chrome (desktop or phone) or 
 - Keyboard, touch, and any gamepad (standard layout, or map the buttons once)
 
 Controls: W/S throttle and brake, A/D steer, Space nitrous, Shift handbrake, C camera, R flip or respawn, M mute, Tab setup.
+
+## Credits
+
+Car models: [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0), decoded to plain GLB. Rendering: three.js r128.
