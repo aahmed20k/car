@@ -279,7 +279,9 @@ function pfxResize(){const dpr=renderer.getPixelRatio();const w=Math.floor(windo
   if(PFX.rt){PFX.rt.dispose();PFX.rtA.dispose();PFX.rtB.dispose();}
   PFX.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});
   const bw=Math.max(64,w>>2),bh=Math.max(64,h>>2);PFX.rtA=new THREE.WebGLRenderTarget(bw,bh,{depthBuffer:false});PFX.rtB=new THREE.WebGLRenderTarget(bw,bh,{depthBuffer:false});blurMat.uniforms.texel.value.set(1/bw,1/bh);}
+function renderMirror(){if(!cockpit.visible)return;mirror.getWorldPosition(tA);mirrorCam.position.copy(tA);tB.copy(fwd).multiplyScalar(-1);tB.y-=0.08;tC.copy(tA).add(tB);mirrorCam.up.copy(up);mirrorCam.lookAt(tC);mirrorCam.projectionMatrix.makePerspective(-0.42,0.42,0.13,-0.13,0.5,400);mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert();cockpit.visible=false;carGroup.visible=true;renderer.setRenderTarget(mirrorRT);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);cockpit.visible=true;}
 function renderWithFX(){
+  renderMirror();
   if(!PFX.on||!MODS.postFX){renderer.render(scene,camera);return;}
   pfxResize();
   renderer.setRenderTarget(PFX.rt);renderer.render(scene,camera);
@@ -1027,6 +1029,23 @@ function carCabinGeo(Lc,W,Hc,y0,zc){
 }
 const roofMat=new THREE.MeshStandardMaterial({color:0xd8402c,metalness:0.4,roughness:0.3,envMapIntensity:1.6});
 const roofMesh=new THREE.Mesh(new THREE.BoxGeometry(1,0.04,1),roofMat);roofMesh.castShadow=true;carGroup.add(roofMesh);
+// cockpit, only drawn from the interior camera
+const cockpit=new THREE.Group();cockpit.visible=false;carGroup.add(cockpit);
+const dashMat=new THREE.MeshStandardMaterial({color:0x1a1b1e,roughness:0.9}),trimMat=new THREE.MeshStandardMaterial({color:0x2a2c31,roughness:0.6,metalness:0.2});
+const dash=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.28,0.5),dashMat);dash.position.set(0,0.1,0.95);cockpit.add(dash);
+const dashTop=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.05,0.6),dashMat);dashTop.position.set(0,0.26,1.0);cockpit.add(dashTop);
+const pillarL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,0.08),trimMat);pillarL.position.set(0.74,0.55,1.0);pillarL.rotation.x=0.5;cockpit.add(pillarL);const pillarR=pillarL.clone();pillarR.position.x=-0.74;cockpit.add(pillarR);
+const wheelRim=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.022,10,32),trimMat);const wheelHub=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.04),trimMat);const spokeA=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.03,0.03),trimMat),spokeB=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.2,0.03),trimMat);spokeB.position.y=-0.1;
+const steeringWheel=new THREE.Group();steeringWheel.add(wheelRim);steeringWheel.add(wheelHub);steeringWheel.add(spokeA);steeringWheel.add(spokeB);steeringWheel.position.set(0.36,0.22,0.62);steeringWheel.rotation.x=-0.35;cockpit.add(steeringWheel);
+const gaugeCanvas=document.createElement('canvas');gaugeCanvas.width=256;gaugeCanvas.height=128;const gaugeTex=new THREE.CanvasTexture(gaugeCanvas);
+const gauge=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.21),new THREE.MeshBasicMaterial({map:gaugeTex,transparent:true}));gauge.position.set(0.36,0.3,0.93);gauge.rotation.set(0.3,Math.PI,0);gaugeTex.wrapS=THREE.RepeatWrapping;gaugeTex.repeat.x=-1;gaugeTex.offset.x=1;cockpit.add(gauge);
+// rear-view mirror: a second low-res render shown on a small plane
+const mirrorRT=new THREE.WebGLRenderTarget(320,100);const mirrorCam=new THREE.PerspectiveCamera(40,3.2,0.5,400);
+const mirror=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.1),new THREE.MeshBasicMaterial({map:mirrorRT.texture}));mirror.position.set(0,0.52,1.02);mirror.rotation.set(0.15,Math.PI,0);cockpit.add(mirror);
+const mirrorFrame=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.13,0.02),trimMat);mirrorFrame.position.set(0,0.52,1.03);mirrorFrame.rotation.x=-0.15;cockpit.add(mirrorFrame);
+function drawGauges(){const g=gaugeCanvas.getContext('2d');g.clearRect(0,0,256,128);g.fillStyle='rgba(10,12,16,0.9)';g.fillRect(0,0,256,128);
+  const mph=Math.round(car.speed*2.2369);g.fillStyle='#e8f0ff';g.font='bold 54px Arial';g.textAlign='center';g.fillText(mph,128,70);g.font='16px Arial';g.fillStyle='#9fb3cc';g.fillText('mph  ·  gear '+(car.reverse?'R':car.gear),128,100);
+  const f=clamp(car.rpm/7500,0,1);g.strokeStyle='#334';g.lineWidth=8;g.beginPath();g.arc(128,118,110,Math.PI*1.05,Math.PI*1.95);g.stroke();g.strokeStyle=f>0.85?'#ff5a3c':'#63d0ff';g.beginPath();g.arc(128,118,110,Math.PI*1.05,Math.PI*(1.05+0.9*f));g.stroke();gaugeTex.needsUpdate=true;}
 const pillarMat=new THREE.MeshStandardMaterial({color:0x101216,metalness:0.4,roughness:0.5});
 const blobTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,0.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
@@ -1035,7 +1054,11 @@ const glassMat=new THREE.MeshStandardMaterial({color:0x2a3a4a,metalness:1,roughn
 const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.42,0.5),glassMat);windshield.position.set(0,0.38,0.87);carGroup.add(windshield);
 const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.42,0.45),glassMat);rearGlass.position.set(0,0.38,-1.27);rearGlass.rotation.y=Math.PI;carGroup.add(rearGlass);
 const crackGeo=(function(){const pts=[];for(let i=0;i<14;i++){let x=(Math.random()-0.5)*0.4,y=(Math.random()-0.5)*0.2;const a=Math.random()*Math.PI*2;for(let s=0;s<5;s++){const nx=x+Math.cos(a+(Math.random()-0.5))*0.12,ny=y+Math.sin(a+(Math.random()-0.5))*0.08;pts.push(x,y,0.005,nx,ny,0.005);x=nx;y=ny;}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));return g;})();
-const cracks=new THREE.LineSegments(crackGeo,new THREE.LineBasicMaterial({color:0xffffff}));cracks.visible=false;windshield.add(cracks);
+const crackTex=(function(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.clearRect(0,0,512,256);g.strokeStyle='rgba(255,255,255,0.85)';g.lineWidth=1.5;
+  for(let k=0;k<3;k++){const cx=120+Math.random()*280,cy=60+Math.random()*130;for(let i=0;i<9;i++){const a=Math.random()*Math.PI*2;let x=cx,y=cy;g.beginPath();g.moveTo(x,y);for(let sgm=0;sgm<6;sgm++){x+=Math.cos(a+(Math.random()-0.5)*0.9)*(12+Math.random()*22);y+=Math.sin(a+(Math.random()-0.5)*0.9)*(8+Math.random()*14);g.lineTo(x,y);}g.stroke();}
+    for(let r=8;r<40;r+=9){g.beginPath();for(let a=0;a<Math.PI*2;a+=0.5){const rr=r*(0.8+Math.random()*0.4);g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.7);}g.closePath();g.stroke();}}
+  return new THREE.CanvasTexture(c);})();
+const cracks=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.5),new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));cracks.visible=false;windshield.add(cracks);
 const lightGeo=new THREE.BoxGeometry(0.32,0.16,0.08);
 const playerTailMat=new THREE.MeshBasicMaterial({color:0x9a1a1a});const playerGlows=[];
 for(const sx of[-0.62,0.62]){const h=new THREE.Mesh(lightGeo,new THREE.MeshBasicMaterial({color:0xfff6c8}));h.position.set(sx,-0.02,2.14);carGroup.add(h);const t=new THREE.Mesh(lightGeo,playerTailMat);t.position.set(sx,-0.02,-2.14);carGroup.add(t);lamps.push({m:h,sx:sx>0?1:-1,z:1},{m:t,sx:sx>0?1:-1,z:-1});const gh=makeGlow(0xfff2c0,1.6),gt=makeGlow(0xff3020,1.1);carGroup.add(gh);carGroup.add(gt);playerGlows.push({g:gh,lamp:h,head:true},{g:gt,lamp:t,head:false});}
@@ -1126,7 +1149,7 @@ for(let i=0;i<60;i++)fire.setMatrixAt(i,dummy.matrix);
 
 // ------------------------------------------------------------ car physics state
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-const STOCK={topSpeed:120,zeroSixty:7,torque:245,redline:7000,finalDrive:3.6,nosBoost:2.3,nosCharges:5,nosRefill:7,drive:'rwd',brakes:1,brakeBias:0.6,steerLow:0.62,steerHigh:0.13,steerRate:3.5,grip:1.12,cornering:8.5,hbGrip:0.8,mass:1300,cg:0,ks:32000,kd:3600,arb:14000,ride:0.5,downforce:0,toughness:1,color:'#d8402c',model:'sedan',length:4.3,width:1.85,bodyHeight:0.5,cabinHeight:0.55,cabinLength:2.1,cabinPos:-0.2,wheelbase:2.7,wheelRadius:0.34};
+const STOCK={topSpeed:120,zeroSixty:7,torque:245,redline:7000,finalDrive:3.6,nosBoost:2.3,nosCharges:5,nosRefill:7,drive:'rwd',brakes:1,brakeBias:0.6,steerLow:0.62,steerHigh:0.13,steerRate:3.5,grip:1.12,cornering:8.5,hbGrip:0.8,mass:1300,cg:0,ks:32000,kd:3600,arb:14000,ride:0.5,downforce:0,loadSens:0.12,abs:true,tc:false,toughness:1,color:'#d8402c',model:'sedan',length:4.3,width:1.85,bodyHeight:0.5,cabinHeight:0.55,cabinLength:2.1,cabinPos:-0.2,wheelbase:2.7,wheelRadius:0.34};
 const T=Object.assign({},STOCK);
 let MASS=1300,INV_M=1/MASS,CDA=0.95;
 const invI=V3(1/2160,1/2374,1/720);
@@ -1170,7 +1193,7 @@ function rebuildBody(){
   const gy=bottom+Hb+Hc/2;
   windshield.geometry.dispose();windshield.geometry=new THREE.PlaneGeometry(Wc*0.92,Math.max(0.05,Hc*0.9));windshield.position.set(0,gy,Zc+Lc/2+0.01);
   rearGlass.geometry.dispose();rearGlass.geometry=new THREE.PlaneGeometry(Wc*0.92,Math.max(0.05,Hc*0.8));rearGlass.position.set(0,gy,Zc-Lc/2-0.01);
-  windshield.visible=rearGlass.visible=false;cracks.parent!==carGroup&&carGroup.add(cracks);{const rake=Math.min(0.75,Lc*0.33);cracks.position.set(0,bottom+Hb+Hc*0.5,Zc+Lc/2-rake*0.5+0.03);cracks.rotation.set(-Math.atan2(rake,Hc)+Math.PI/2*0,0,0);cracks.rotation.x=-Math.atan2(rake,Hc);}
+  windshield.visible=rearGlass.visible=false;cracks.parent!==carGroup&&carGroup.add(cracks);{const rake=Math.min(0.75,Lc*0.33);cracks.position.set(0,bottom+Hb+Hc*0.5,Zc+Lc/2-rake*0.5+0.03);cracks.rotation.set(-Math.atan2(rake,Hc),0,0);cracks.scale.set(Wc*0.9/1.5,Hc*1.1/0.5,1);if(useModel){const M=MODELS[T.model];cracks.position.set(0,M.H*0.62-T.wheelRadius-0.35,T.cabinPos+T.cabinLength*0.5-0.1);cracks.rotation.set(-0.5,0,0);cracks.scale.set(T.width*0.8/1.5,1.1,1);}}
   for(const lp of lamps){lp.m.position.set(lp.sx*Wd*0.335,bottom+(lp.z>0?Hb*0.5:Hb*0.65),lp.z*(L/2+0.1));}
   if(useModel){const M=MODELS[T.model];lamps.forEach((lp,i)=>{lp.m.position.set(lp.sx*Wd*0.3,M.H*(lp.z>0?0.42:0.5)-T.wheelRadius+(playerModel?playerModel.group.position.y:0),lp.z*(L/2-0.03));});}
   for(const pg of playerGlows){pg.g.position.copy(pg.lamp.position);pg.g.position.z+=pg.head?0.15:-0.15;}
@@ -1336,7 +1359,7 @@ function physicsStep(dt){
     tB.crossVectors(tA,w.n).normalize(); // side (right)
     tC.subVectors(w.cp,pos);tD.copy(angVel).cross(tC).add(vel); // contact velocity
     const vlong=tD.dot(tA),vlat=tD.dot(tB);w.vlong=vlong;w.vlat=vlat;
-    const N=w.load;const mu=T.grip*ENV.w.grip*MODS.globalGrip*(w.water?0.45:1);const maxF=mu*N;
+    const N=w.load;const loadSens=1-T.loadSens*clamp(N/(MASS*G*0.25)-1,-0.6,1.5);const mu=T.grip*ENV.w.grip*MODS.globalGrip*(w.water?0.45:1)*loadSens;const maxF=mu*N;
     const mEff=MASS*0.25;
     let Fx=0,Fy=0;
     if(w.locked){
@@ -1346,7 +1369,8 @@ function physicsStep(dt){
       w.slip=sp>1.5?1.15:0;w.driveForce=0;
     }else{
       Fx=w.drive?perWheelDrive:0;w.driveForce=Fx;
-      if(brake>0){const cap=Math.abs(vlong)*mEff/dt;Fx+=-sgn(vlong)*Math.min(brake*w.brakeMax,cap);}
+      if(T.tc&&w.drive&&Math.abs(Fx)>maxF*0.9&&Math.abs(vlong)>1){Fx=sgn(Fx)*maxF*0.88;car.tcActive=2;}
+      if(brake>0){const cap=Math.abs(vlong)*mEff/dt;let fb=Math.min(brake*w.brakeMax,cap);if(T.abs&&Math.abs(vlong)>2){const lat=Math.abs(vlat)*mEff/dt*0.3;fb=Math.min(fb,Math.max(0,Math.sqrt(Math.max(0,maxF*maxF*0.95-Math.min(lat,maxF*0.9)*Math.min(lat,maxF*0.9)))));car.absActive=2;}Fx+=-sgn(vlong)*fb;}
       Fx+=-sgn(vlong)*Math.min(CRR*N,Math.abs(vlong)*mEff/dt*0.5);
       const alpha=Math.atan2(vlat,Math.max(Math.abs(vlong),0.8));
       let fy=-alpha*maxF*T.cornering;
@@ -1704,6 +1728,17 @@ const Sound={
   },
   siren(a,vol){if(!this.ready)return;if(vol>this._sirenVol){this._sirenVol=vol;this._sirenSrc=a;}},
   _sirenVol:0,_sirenSrc:null,
+  trafficVoices:null,
+  updateTraffic(dt){if(!this.ready)return;const c=this.ctx,t=c.currentTime;
+    if(!this.trafficVoices){this.trafficVoices=[];for(let i=0;i<3;i++){const o=c.createOscillator();o.type='sawtooth';const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=500;const g=c.createGain();g.gain.value=0;o.connect(f);f.connect(g);g.connect(this.master);o.start();this.trafficVoices.push({o,g,f});}}
+    const cand=[];if(ENV.t.highway)for(const a of traffic){if(a.crashed||!a.g.visible)continue;const dx=a.x-pos.x,dz=a.z-pos.z;const d2=dx*dx+dz*dz;if(d2<60*60)cand.push({a,d2});}
+    cand.sort((p,q)=>p.d2-q.d2);
+    for(let i=0;i<3;i++){const v=this.trafficVoices[i];const cnd=cand[i];if(!cnd){v.g.gain.setTargetAtTime(0,t,0.1);continue;}const a=cnd.a;const d=Math.sqrt(cnd.d2);
+      // doppler: relative closing speed along the line of sight
+      const dx=a.x-pos.x,dz=a.z-pos.z;const rvx=a.vx-vel.x,rvz=a.vz-vel.z;const closing=-(rvx*dx+rvz*dz)/Math.max(1,d);const dop=clamp(1+closing/343*4,0.7,1.4);
+      const rpm=(a.type.slow?1400:2200)+a.speed*(a.type.slow?30:55);v.o.frequency.setTargetAtTime(rpm/60*(a.type.slow?1.2:2.1)*dop,t,0.05);v.f.frequency.setTargetAtTime(a.type.slow?350:700,t,0.1);
+      v.g.gain.setTargetAtTime(Math.max(0,1-d/60)*0.08*(a.type.slow?1.6:1),t,0.08);}
+  },
   updateSiren(dt){if(!this.ready)return;const c=this.ctx,t=c.currentTime;if(!this.sirenOsc){this.sirenOsc=c.createOscillator();this.sirenOsc.type='triangle';this.sirenGain=c.createGain();this.sirenGain.gain.value=0;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=1.5;this.sirenOsc.connect(f);f.connect(this.sirenGain);this.sirenGain.connect(this.master);this.sirenOsc.start();}
     const v=this._sirenVol;this._sirenVol=0;const ph=(t%1.6)/1.6;const fr=ph<0.5?600+ph*2*600:1200-(ph-0.5)*2*600;this.sirenOsc.frequency.setTargetAtTime(fr,t,0.02);this.sirenGain.gain.setTargetAtTime(v*0.12,t,0.08);},
   pop(vol){if(!this.ready)return;const c=this.ctx,t=c.currentTime;const n=c.createBufferSource();n.buffer=this.noise;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(120,t+0.08);const g=c.createGain();g.gain.setValueAtTime(vol*0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);n.connect(f);f.connect(g);g.connect(this.master);n.start(t);n.stop(t+0.1);},
@@ -1890,7 +1925,8 @@ const SPEC=[
   ['Nitrous'],['nosBoost','NOS boost ×',1.2,4,0.1],['nosCharges','Charges',1,10,1],['nosRefill','Seconds per refill',2,20,0.5],
   ['Drivetrain'],['drive','Driven wheels',['rwd','fwd','awd']],['finalDrive','Final drive ratio',2.5,5.5,0.05],['brakes','Brake strength ×',0.4,2,0.05],['brakeBias','Brake bias (front share)',0.3,0.85,0.01],
   ['Steering'],['steerLow','Lock at low speed (rad)',0.2,0.9,0.01],['steerHigh','Lock at high speed (rad)',0.05,0.4,0.01],['steerRate','Steer speed (rad/s)',1,10,0.1],
-  ['Tires'],['grip','Grip (μ)',0.5,2,0.02],['cornering','Cornering stiffness',3,16,0.25],['hbGrip','Handbrake slide grip ×',0.2,1,0.05],
+  ['Tires'],['grip','Grip (μ)',0.5,2,0.02],['cornering','Cornering stiffness',3,16,0.25],['loadSens','Load sensitivity',0,0.3,0.01],['hbGrip','Handbrake slide grip ×',0.2,1,0.05],
+  ['Driver aids'],['abs','ABS','check'],['tc','Traction control','check'],
   ['Suspension & body'],['mass','Mass (kg)',700,3000,25],['cg','Center of gravity height (m)',-0.25,0.35,0.01],['ks','Spring stiffness (N/m)',10000,70000,1000],['kd','Damping (N·s/m)',500,9000,100],['arb','Anti-roll bar (N/m)',0,30000,1000],['ride','Suspension travel (m)',0.25,0.8,0.01],['downforce','Downforce (m²)',0,4,0.1],
   ['Damage'],['toughness','Toughness ×',0.3,5,0.1],
   ['Shape & looks'],['model','Car model',Object.assign({procedural:'Built-in shape (sliders below)'},MODEL_LABELS)],['color','Body color','color'],['length','Length (m)',3,6.5,0.05],['width','Width (m)',1.3,2.6,0.05],['bodyHeight','Body height (m)',0.25,1.2,0.01],['cabinHeight','Cabin height (m)',0,1,0.01],['cabinLength','Cabin length (m)',0.5,4.5,0.05],['cabinPos','Cabin position (m, + is forward)',-2,2,0.05],['wheelbase','Wheelbase (m)',1.6,5,0.05],['wheelRadius','Wheel radius (m)',0.22,0.6,0.01]
@@ -1903,7 +1939,7 @@ function estText(){
   return s;
 }
 function refreshTune(){
-  for(const k in tuneInputs){const inp=tuneInputs[k];inp.el.value=T[k];if(inp.val)inp.val.textContent=T[k];}
+  for(const k in tuneInputs){const inp=tuneInputs[k];if(inp.check){inp.el.checked=!!T[k];continue;}inp.el.value=T[k];if(inp.val)inp.val.textContent=T[k];}
   document.getElementById('est').textContent=estText();
   document.getElementById('setupcode').value=JSON.stringify(T);
 }
@@ -1914,7 +1950,8 @@ function setTune(patch){Object.assign(T,STOCK,patch);applyTune();refreshTune();}
     if(r.length===1){const h=document.createElement('h3');h.textContent=r[0];rows.appendChild(h);continue;}
     const [k,label]=r;const row=document.createElement('div');row.className='row';
     const lab=document.createElement('label');lab.textContent=label;row.appendChild(lab);
-    if(r[2]==='color'){
+    if(r[2]==='check'){const inp=document.createElement('input');inp.type='checkbox';inp.checked=!!T[k];inp.style.gridColumn='1/3';inp.addEventListener('change',()=>{T[k]=inp.checked;applyTune();});row.appendChild(inp);tuneInputs[k]={el:inp,check:true};
+    }else if(r[2]==='color'){
       const inp=document.createElement('input');inp.type='color';inp.style.gridColumn='1/3';inp.style.height='32px';
       inp.addEventListener('input',()=>{T[k]=inp.value;applyTune();document.getElementById('setupcode').value=JSON.stringify(T);});
       row.appendChild(inp);tuneInputs[k]={el:inp};
@@ -2082,18 +2119,19 @@ function frame(now){
     camLook.copy(pos).addScaledVector(fwd,2+car.speed*0.08).addScaledVector(right,-car.steer*car.speed*0.12).y+=0.8;
     camera.position.copy(camPos);camera.lookAt(camLook);camera.rotateZ(-car.steer*clamp(car.speed/30,0,1)*0.04);
   }else{
-    if(camMode===1)tA.set(0,T.bodyHeight-0.28,T.length*0.22);else tA.set(0.3,T.bodyHeight+T.cabinHeight*0.55-0.4,T.cabinPos+0.15);
+    if(camMode===1)tA.set(0,T.bodyHeight-0.28,T.length*0.22);else tA.set(0.36,T.bodyHeight+T.cabinHeight*0.55-0.4+0.12,T.cabinPos-0.1);
     tA.applyQuaternion(quat).add(pos);camera.position.copy(tA);
     camQ.copy(quat);tmpQ.setFromAxisAngle(axisY,Math.PI);camQ.multiply(tmpQ);camera.quaternion.copy(camQ);
     camPos.copy(camera.position);
   }
+  cockpit.visible=camMode===2;if(cockpit.visible){const cy=T.bodyHeight+T.cabinHeight*0.55-0.4;cockpit.position.set(0,cy-0.33,T.cabinPos+0.1);steeringWheel.rotation.z=car.steer*2.6;drawGauges();if(playerModel){const w=playerModel.M.W;dash.scale.x=dashTop.scale.x=w/1.85;}}
   car.shake=Math.max(0,car.shake-dt*1.4);
   const sh=car.shake*0.25+(nosOn?0.05:0)+(car.speed>50?0.008:0);
   if(sh>0){camera.position.x+=(Math.random()-0.5)*sh;camera.position.y+=(Math.random()-0.5)*sh;camera.position.z+=(Math.random()-0.5)*sh;}
   camera.fov=65+(nosOn?8:0)+clamp(car.speed-30,0,30)*0.25;camera.updateProjectionMatrix();
   {const t=MODS.timeOfDay;const dayF=clamp(Math.sin((t-6)/14*Math.PI),-0.25,1);const el=dayF*1.1;sun.position.set(pos.x+Math.cos(el)*77,pos.y+Math.sin(Math.max(el,0.08))*110,pos.z+Math.cos(el)*55);sun.target.position.copy(pos);skyDome.position.copy(camera.position);}
   for(let i=0;i<modHooks.length;i++){try{modHooks[i](dt);}catch(err){modHooks.splice(i--,1);console.warn('mod hook removed:',err);}}
-  Sound.update(dt);Sound.updateSiren(dt);
+  Sound.update(dt);Sound.updateSiren(dt);Sound.updateTraffic(dt);
   updateHUD();updateRaceHUD();updateHighwayHUD();
   {const u=compMat.uniforms;u.speedBlur.value=clamp((car.speed-25)/45,0,1)*(camMode===0?1:0.6)+(car.nos.timer>0?0.5:0);u.bloom.value=trafficLightsOn?1.1:0.25;brightMat.uniforms.threshold.value=trafficLightsOn?0.6:0.92;u.vignette.value=trafficLightsOn?0.5:0.3;u.wet.value=ENV.w.precip===1&&camMode>0?1:0;u.time.value=performance.now()*0.001;const dusk=Math.abs(MODS.timeOfDay-19.5)<1.5||Math.abs(MODS.timeOfDay-6)<1.2;u.tint.value.setRGB(dusk?1.06:1,dusk?0.97:1,dusk?0.9:trafficLightsOn?1.05:1);}
   renderWithFX();

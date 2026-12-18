@@ -8,6 +8,10 @@ Play it on GitHub Pages (or any web server). `index.html` holds the whole game; 
 - Races against tunable AI (circuit laps or ¼-mile drag)
 - Everything is tunable from the Tab panel: engine, 0–60, top speed, gearing, tires, suspension, body shape, traffic density/speed/aggression, gravity, grip, damage, invincibility
 - Mod scripts: paste JavaScript into the panel to change anything at runtime (`game.onFrame(fn)` for per-frame hooks)
+- Highway: six lanes of traffic with rigid-body collisions, crumpling bodies, debris, skid marks, pile-ups, breakable median/guardrails/trees, drivers who climb out of wrecks, police pursuit with heat levels
+- Real car models (Kenney Car Kit) for you and the traffic, working brake lights, turn signals, headlights, sirens
+- Post-processing (bloom, speed blur, grading), day/night cycle with street lights and lit windows, rain-wet roads, clouds
+- Cockpit view with steering wheel, gauges and a working rear-view mirror
 - Keyboard, touch, and any gamepad (standard layout, or map the buttons once)
 
 Controls: W/S throttle and brake, A/D steer, Space nitrous, Shift handbrake, C camera, R flip or respawn, M mute, Tab setup.
