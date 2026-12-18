@@ -231,6 +231,7 @@ scene.fog=new THREE.Fog(SKY,140,300);
 const glowTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,0.9)');gr.addColorStop(0.3,'rgba(255,255,255,0.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 function makeGlow(color,size){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.scale.set(size,size,1);return sp;}
 const camera=new THREE.PerspectiveCamera(65,window.innerWidth/window.innerHeight,0.2,900);
+let viewChunks=4,chunkBudget=2;
 // sky dome: gradient shader, colors driven by weather + time of day
 const skyUni={top:{value:new THREE.Color(0x3d7fd6)},horizon:{value:new THREE.Color(0xbfdcf5)},sunDir:{value:new THREE.Vector3(0.4,0.6,0.3)},sunColor:{value:new THREE.Color(0xfff1c8)},sunSize:{value:0.9}};
 const skyMat=new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -304,6 +305,20 @@ window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.
 
 // ------------------------------------------------------------ terrain chunks
 const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,map:groundTex});
+// far terrain: a coarse 6 km grid that follows the aircraft, so the ground is visible from altitude beyond the streamed chunks
+const FAR_N=96,FAR_SIZE=6400;const farGeo=new THREE.PlaneGeometry(FAR_SIZE,FAR_SIZE,FAR_N,FAR_N);farGeo.rotateX(-Math.PI/2);
+farGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(farGeo.attributes.position.count*3),3));
+const farMesh=new THREE.Mesh(farGeo,new THREE.MeshLambertMaterial({vertexColors:true}));farMesh.visible=false;farMesh.frustumCulled=false;scene.add(farMesh);
+let farCX=1e9,farCZ=1e9;const farN=new THREE.Vector3();
+function updateFarTerrain(cx,cz,alt){
+  const want=alt>40||viewChunks>4;farMesh.visible=want;if(!want)return;
+  const step=FAR_SIZE/FAR_N;const gx=Math.round(cx/step)*step,gz=Math.round(cz/step)*step;if(gx===farCX&&gz===farCZ)return;farCX=gx;farCZ=gz;
+  const P=farGeo.attributes.position.array,C=farGeo.attributes.color.array;const n=farGeo.attributes.position.count;
+  for(let i=0;i<n;i++){const x=P[i*3]+gx,z=P[i*3+2]+gz;const h=groundHeight(x,z);P[i*3+1]=h-2.5;
+    let r,g,b;if(h<WATER+0.3){r=0.18;g=0.45;b=0.7;}else{normalAt(x,z,farN);triColor(h,farN.y,x,z);r=cTmp[0];g=cTmp[1];b=cTmp[2];if(ENV.t.highway&&Math.abs(z-HW.z)<HW_W/2+2){r=g=b=0.24;}if(ENV.t.highway&&inAirport(x,z)&&z>AP.z0+20){r=g=b=0.42;}}
+    C[i*3]=r;C[i*3+1]=g;C[i*3+2]=b;}
+  farMesh.position.set(gx,0,gz);farGeo.attributes.position.needsUpdate=true;farGeo.attributes.color.needsUpdate=true;farGeo.computeVertexNormals();
+}
 const waterMat=new THREE.MeshLambertMaterial({color:0x2f7fb8,transparent:true,opacity:0.72});
 const waterGeo=new THREE.PlaneGeometry(CS,CS);waterGeo.rotateX(-Math.PI/2);
 const bldgGeo=new THREE.BoxGeometry(1,1,1);
@@ -434,8 +449,9 @@ function unloadChunk(key,c){
 const activeObs=[];
 function updateChunks(px,pz){
   const ccx=Math.floor(px/CS),ccz=Math.floor(pz/CS);
+  const VIEW=viewChunks;
   for(const [key,c] of chunks){if(Math.abs(c.cx-ccx)>VIEW+1||Math.abs(c.cz-ccz)>VIEW+1)unloadChunk(key,c);}
-  let budget=2;
+  let budget=chunkBudget;
   for(let ring=0;ring<=VIEW&&budget>0;ring++){
     for(let dx=-ring;dx<=ring&&budget>0;dx++)for(let dz=-ring;dz<=ring&&budget>0;dz++){
       if(Math.max(Math.abs(dx),Math.abs(dz))!==ring)continue;
@@ -1113,7 +1129,7 @@ function jetStep(dt){
   J.w.copy(wb).applyQuaternion(J.q);
   const hx=J.w.x*0.5*dt,hy=J.w.y*0.5*dt,hz=J.w.z*0.5*dt,qx=J.q.x,qy=J.q.y,qz=J.q.z,qw=J.q.w;
   J.q.x+=hx*qw+hy*qz-hz*qy;J.q.y+=hy*qw+hz*qx-hx*qz;J.q.z+=hz*qw+hx*qy-hy*qx;J.q.w+=-hx*qx-hy*qy-hz*qz;J.q.normalize();
-  if(J.onGround&&V<0.3&&J.throttle<0.02){J.v.multiplyScalar(0);}
+  if(J.onGround&&V<0.3&&J.throttle<0.02){J.v.x=0;J.v.z=0;J.w.multiplyScalar(0.5);}
   // gear auto: retract above 60 m when climbing (if boarded and not toggled), extend below 120 m and slow
   if(boarded){if(J.gear&&h>80&&J.v.y>2&&J.gearAuto!==false)J.gear=false;if(!J.gear&&h<90&&V<110&&J.v.y<0)J.gear=true;}
   // vapor + afterburner visuals
@@ -1124,7 +1140,7 @@ function jetStep(dt){
 function jetCrash(){const J=JET;J.alive=false;J.crashT=4;AIRPORT.jetMesh.visible=false;for(let i=0;i<40;i++){spawnParticle(fireP,J.p.x,J.p.y,J.p.z,6,4);spawnParticle(smokeP,J.p.x,J.p.y+1,J.p.z,6,3);}spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,30,0x8d939a,1);spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,20,0,0);Sound.crunch(400000);car.shake=Math.max(car.shake,0.6);HWS.pileMsg='Jet destroyed';HWS.pileMsgT=4;}
 function jetVisuals(){if(!AIRPORT.built)return;const m=AIRPORT.jetMesh;m.position.copy(JET.p);m.quaternion.copy(JET.q);
   const lit=trafficLightsOn;for(const pl of AIRPORT.planes)for(const n of pl.g.userData.nav)n.material.opacity=lit?0.95:0.35;for(const n of m.userData.nav)n.material.opacity=lit?0.9:0.3;if(AIRPORT.lights)AIRPORT.lights.material.opacity=lit?0.95:0;}
-function nearJet(){if(!AIRPORT.built||!ENV.t.highway)return false;const dx=JET.p.x-pos.x,dz=JET.p.z-pos.z;return dx*dx+dz*dz<12*12&&JET.onGround&&JET.alive;}
+function nearJet(){if(!AIRPORT.built||!ENV.t.highway)return false;const dx=JET.p.x-pos.x,dz=JET.p.z-pos.z;return dx*dx+dz*dz<12*12&&(JET.onGround||JET.alt<JET.gearH+0.6)&&JET.V<3&&JET.alive;}
 function toggleBoard(){
   if(mode==='car'){if(!nearJet())return;mode='jet';camMode=0;JET.boarded=true;input.gas=input.brake=input.left=input.right=0;input.hb=true;HWS.pileMsg='Boarded. Shift = throttle, S pull up, A/D roll, Space afterburner, E to get out';HWS.pileMsgT=6;}
   else if(JET.onGround&&JET.V<2&&JET.alive){mode='car';JET.throttle=0;JET.ab=false;const side=jTmp.copy(jR).multiplyScalar(-10);spawnAt(JET.p.x+side.x,JET.p.z+side.z,Math.atan2(jF.x,jF.z),false);input.hb=false;}
@@ -2318,7 +2334,9 @@ function frame(now){
   requestAnimationFrame(frame);
   pollGamepad(Math.min(1,(now-last)/1000));
   const rawDt=Math.min(1,(now-last)/1000);let dt=Math.min(0.05,rawDt);last=now;
-  updateChunks(pos.x,pos.z);
+  {const fp=mode==='jet'?JET.p:pos;const alt=mode==='jet'?JET.alt:0;viewChunks=mode==='jet'?7:4;chunkBudget=mode==='jet'?6:2;updateChunks(fp.x,fp.z);updateFarTerrain(fp.x,fp.z,alt);
+    // draw distance and fog open up with altitude
+    const w=ENV.w;const ext=1+alt/120;scene.fog.near=w.fogNear*MODS.viewDistance*ext;scene.fog.far=Math.max(w.fogFar*MODS.viewDistance*ext,mode==='jet'?1200+alt*8:0);camera.far=Math.max(900,scene.fog.far*1.3);camera.updateProjectionMatrix();skyDome.scale.setScalar(Math.max(1,camera.far/850));}
   dt*=MODS.timeScale;if(car.slowmo>0){car.slowmo-=rawDt;dt*=0.3;}
   if(!paused){acc+=dt;let n=0;while(acc>=STEP&&n<8){physicsStep(STEP);raceStep(STEP);trafficStep(STEP);if(ENV.t.highway){planesStep(STEP);jetStep(STEP);}acc-=STEP;n++;}if(n>=8)acc=0;}
   jetVisuals();
