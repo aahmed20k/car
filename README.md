@@ -3,7 +3,7 @@
 One HTML file, no build step. Open `index.html` in Chrome (desktop or phone) or play it on GitHub Pages.
 
 - Rigid-body car with raycast suspension, slip-based tires, 5-speed auto, nitrous, zone damage with body deformation
-- Worlds: hills, flat, mountains, dunes, a drag-strip runway with live 0–60 / ¼-mile timing, and a six-lane highway full of traffic
+- Worlds: hills, flat, mountains, dunes, a drag-strip runway with live 0–60 / ¼-mile timing, and a six-lane highway full of traffic with real car-to-car collisions, wrecks and pile-ups
 - Weather and time of day: clear, rain, fog, snow, ice, night, plus a 24-hour slider
 - Races against tunable AI (circuit laps or ¼-mile drag)
 - Everything is tunable from the Tab panel: engine, 0–60, top speed, gearing, tires, suspension, body shape, traffic density/speed/aggression, gravity, grip, damage, invincibility
