@@ -12,6 +12,7 @@ Play it on GitHub Pages (or any web server). `index.html` holds the whole game; 
 - Real car models (Kenney Car Kit) for you and the traffic, working brake lights, turn signals, headlights, sirens
 - Post-processing (bloom, speed blur, grading), day/night cycle with street lights and lit windows, rain-wet roads, clouds
 - Cockpit view with steering wheel, gauges and a working rear-view mirror
+- Airport off the highway exit: airliners taxi, take off, fly a pattern and land; a fighter jet on the apron you can board (E) and fly with real flight physics — lift, stall, induced drag, afterburner, landing gear — with a HUD
 - Keyboard, touch, and any gamepad (standard layout, or map the buttons once)
 
 Controls: W/S throttle and brake, A/D steer, Space nitrous, Shift handbrake, C camera, R flip or respawn, M mute, Tab setup.

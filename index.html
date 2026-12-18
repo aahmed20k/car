@@ -66,6 +66,12 @@
   #race td{padding:3px 6px}
   #race tr.me td{color:#63d0ff;font-weight:700}
   #race .fin{font-size:20px;font-weight:700;margin-bottom:6px}
+  #jet{position:fixed;top:14px;left:14px;z-index:3;pointer-events:none;display:none;font-size:13px;font-variant-numeric:tabular-nums;min-width:190px}
+  #jet.show{display:block}
+  #jet div{display:flex;justify-content:space-between;gap:16px}
+  #jet b{font-size:15px}
+  #adi{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:3;opacity:.9}
+  #adi.show{display:block}
   #highway{position:fixed;top:14px;left:14px;z-index:3;pointer-events:none;display:none;font-size:13px;font-variant-numeric:tabular-nums;min-width:170px}
   #highway.show{display:block}
   #highway div{display:flex;justify-content:space-between;gap:16px}
@@ -97,7 +103,7 @@
     </svg>
   </div>
 </div>
-<div id="race" class="panel"></div><div id="highway" class="panel"></div><div id="runway" class="panel"><div><span>0–60</span><b id="rw60">—</b></div><div><span>0–100</span><b id="rw100">—</b></div><div><span>⅛ mile</span><b id="rw8">—</b></div><div><span>¼ mile</span><b id="rw4">—</b></div><div><span>Top speed</span><b id="rwtop">—</b></div><div style="opacity:.6;margin-top:4px"><span>Stop to reset</span></div></div>
+<div id="race" class="panel"></div><div id="highway" class="panel"></div><div id="jet" class="panel"></div><canvas id="adi" width="360" height="300"></canvas><div id="runway" class="panel"><div><span>0–60</span><b id="rw60">—</b></div><div><span>0–100</span><b id="rw100">—</b></div><div><span>⅛ mile</span><b id="rw8">—</b></div><div><span>¼ mile</span><b id="rw4">—</b></div><div><span>Top speed</span><b id="rwtop">—</b></div><div style="opacity:.6;margin-top:4px"><span>Stop to reset</span></div></div>
 <button id="touchtoggle">Touch controls</button>
 <button id="tunetoggle">Tune car (Tab)</button>
 <div id="padchip">No controller — press a button on it</div>
@@ -107,7 +113,7 @@ game.MODS.trafficAggression=1;
 game.onFrame(dt=>{ if(game.car.speed>50) game.car.nos.charges=game.T.nosCharges; });"></textarea><div class="btns"><button id="modrun" class="primary">Run mod script</button><button id="modclear">Clear hooks</button></div><p id="modmsg" style="margin:4px 0 0;min-height:16px;opacity:.85"></p><h3>Race</h3><div id="racecfg"></div><div class="btns"><button id="racestart" class="primary">Start race</button><button id="raceend">End race</button></div><h3 style="margin-top:20px">Car presets</h3><div class="btns" id="presets"></div><h3>Body shape</h3><p id="modelnote" style="margin:0 0 6px;opacity:.75">Loading car models…</p><div class="btns" id="shapes"></div><div id="rows"></div><p id="est"></p><h3>Setup code</h3><textarea id="setupcode" spellcheck="false"></textarea><div class="btns"><button id="applycode" class="primary">Apply code</button><button id="copycode">Copy</button><button id="stock">Reset to stock</button></div></div>
 <div id="touch">
   <button class="tb" id="t-left" data-k="left">◀</button><button class="tb" id="t-right" data-k="right">▶</button>
-  <button class="tb" id="t-cam" data-k="cam">Cam</button><button class="tb" id="t-reset" data-k="reset">R</button>
+  <button class="tb" id="t-cam" data-k="cam">Cam</button><button class="tb" id="t-board" data-k="board" style="left:162px;bottom:250px;width:60px;height:60px;font-size:13px">Board</button><button class="tb" id="t-reset" data-k="reset">R</button>
   <button class="tb" id="t-hb" data-k="hb">Hand<br>brake</button><button class="tb" id="t-nos" data-k="nos">NOS</button>
   <button class="tb" id="t-brake" data-k="brake">Brake</button><button class="tb" id="t-gas" data-k="gas">Gas</button>
 </div>
@@ -124,6 +130,7 @@ game.onFrame(dt=>{ if(game.car.speed>50) game.car.nos.charges=game.T.nosCharges;
       <tr><td><kbd>R</kbd></td><td>Flip the car if it's on its roof, otherwise respawn at the last checkpoint</td></tr>
       <tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Mute / pause</td></tr>
       <tr><td><kbd>Tab</kbd></td><td>Setup — terrain and weather, races against tunable AI cars, car tuning and body shape</td></tr>
+      <tr><td>Airport</td><td>On the Highway, take the signed Airport exit (about a mile in). Drive up to the fighter on the apron and press <kbd>E</kbd> to board. In the air: <kbd>Shift</kbd>/<kbd>Ctrl</kbd> throttle, <kbd>S</kbd> pull up, <kbd>W</kbd> push down, <kbd>A</kbd>/<kbd>D</kbd> roll, <kbd>Q</kbd>/<kbd>X</kbd> rudder, <kbd>Space</kbd> afterburner, <kbd>G</kbd> gear, <kbd>B</kbd> brakes, <kbd>E</kbd> get out when stopped. Stall under ~115 kts.</td></tr>
       <tr><td>Highway</td><td>Pick the Highway terrain: six lanes of traffic with real drivers and real collisions. Barriers, guardrails and trees break if you hit them hard enough. Drivers climb out of wrecks. Near-misses build a combo; wrecks and pile-ups score on their own.</td></tr>
       <tr><td>Runway</td><td>Pick the Runway terrain for a 2-mile drag strip with live 0–60, ⅛ and ¼ mile timing</td></tr>
       <tr><td>Controller</td><td>Pair it, press any button. Left stick or D-pad steers, right trigger gas, left trigger brake, A nitrous, B handbrake, X camera, Y flip/respawn, Start pause, Select setup. <span id="padstate" style="opacity:.75">No controller yet.</span> If buttons do the wrong thing, open setup (Tab) and use Map controller.</td></tr>
@@ -173,6 +180,9 @@ const TERRAINS={
 };
 const HW={z:700,len:9000,x0:-1500,laneW:3.7,lanes:3,median:3};
 const HW_W=HW.lanes*HW.laneW*2+HW.median+4;
+// airport north of the highway: exit at AP.exitX, apron/terminal, parallel runway
+const AP={exitX:1400,x0:900,x1:3700,rwZ:HW.z+520,rwLen:2600,rwW:45,rwX0:1000,twZ:HW.z+420,apZ:HW.z+300,apX0:1500,apX1:2300,termZ:HW.z+215,z0:HW.z+60,z1:HW.z+620};
+function inAirport(x,z){return x>AP.x0-80&&x<AP.x1+80&&z>AP.z0-30&&z<AP.z1+60;}
 const HW_OBS=[{type:0,minx:HW.x0,maxx:HW.x0+HW.len,miny:-2,maxy:0.9,minz:HW.z-0.3,maxz:HW.z+0.3},{type:0,minx:HW.x0,maxx:HW.x0+HW.len,miny:-2,maxy:0.85,minz:HW.z-HW_W/2-0.7,maxz:HW.z-HW_W/2-0.3},{type:0,minx:HW.x0,maxx:HW.x0+HW.len,miny:-2,maxy:0.85,minz:HW.z+HW_W/2+0.3,maxz:HW.z+HW_W/2+0.7}];
 const RW={x0:-250,z:-300,len:3300,w:40};
 const WEATHERS={
@@ -196,7 +206,7 @@ function terrainHeight(x,z){
   if(T.lakes){const lake=fbm(x*0.0032+500,z*0.0032+500,2);if(lake<0.38)h-=(0.38-lake)*80;}
   else if(h<WATER+2)h=WATER+2;
   h*=s;
-  if(T.highway){const dz=Math.abs(z-HW.z);const k=smoothstep(22,70,dz);h*=k;}
+  if(T.highway){const dz=Math.abs(z-HW.z);let k=smoothstep(22,70,dz);const ddx=Math.max(0,AP.x0-x,x-AP.x1),ddz=Math.max(0,AP.z0-z,z-AP.z1);const ad=Math.hypot(ddx,ddz);k=Math.min(k,smoothstep(10,90,ad));h*=k;}
   if(ENV.w.frozen&&h<WATER)h=WATER;
   return h;
 }
@@ -374,7 +384,7 @@ function genObstacles(cx,cz){
       const ang=hash2(c*7+k,cx+cz)*6.283,rad=hash2(k*5+c,cx*3-cz)*14;const x=ccx+Math.cos(ang)*rad,z=ccz+Math.sin(ang)*rad;
       if(x*x+z*z<FLAT_R*FLAT_R*0.8)continue;
       if(ENV.t.runway&&Math.abs(z-RW.z)<RW.w+25&&x>RW.x0-100&&x<RW.x0+RW.len+100)continue;
-      if(ENV.t.highway&&Math.abs(z-HW.z)<45)continue;
+      if(ENV.t.highway&&(Math.abs(z-HW.z)<45||inAirport(x,z)))continue;
       const y=terrainHeight(x,z);if(y<WATER+1.2||y>30)continue;normalAt(x,z,tN);if(tN.y<0.8)continue;
       const sc=0.7+hash2(k*11+c,cx*7+cz*13)*0.8;
       sceneryDummy.rotation.set(0,0,0);sceneryDummy.scale.setScalar(sc);sceneryDummy.position.set(x,y+2.5*sc+3*sc-0.2,z);sceneryDummy.updateMatrix();tm.crowns.setMatrixAt(tcount,sceneryDummy.matrix);
@@ -388,7 +398,7 @@ function genObstacles(cx,cz){
   const nb=Math.floor(hash2(cx*5+1,cz*9+2)*3);
   for(let k=0;k<nb;k++){
     const x=x0+hash2(cx*41+k,cz*43+k*3)*CS,z=z0+hash2(cx*47+k*5,cz*53+k)*CS;
-    if(x*x+z*z<FLAT_R2*FLAT_R2)continue;if(ENV.t.highway&&Math.abs(z-HW.z)<45)continue;if(ENV.t.runway&&Math.abs(z-RW.z)<RW.w+25&&x>RW.x0-100&&x<RW.x0+RW.len+100)continue;
+    if(x*x+z*z<FLAT_R2*FLAT_R2)continue;if(ENV.t.highway&&(Math.abs(z-HW.z)<45||inAirport(x,z)))continue;if(ENV.t.runway&&Math.abs(z-RW.z)<RW.w+25&&x>RW.x0-100&&x<RW.x0+RW.len+100)continue;
     const y=terrainHeight(x,z);if(y<WATER+1)continue;normalAt(x,z,tN);if(tN.y>0.93&&y<12&&hash2(k,cx+cz)<0.7)continue;
     const r=0.8+hash2(cx*59+k,cz*61+k)*1.8;
     const m=new THREE.Mesh(boulderGeo,boulderMat);m.scale.set(r*(0.8+hash2(k,cx)*0.5),r,r*(0.8+hash2(k,cz)*0.5));m.position.set(x,y+r*0.15,z);m.rotation.y=hash2(k*3,cz)*3;m.castShadow=true;m.receiveShadow=true;
@@ -435,7 +445,7 @@ function updateChunks(px,pz){
   }
   activeObs.length=0;
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const c=chunks.get((ccx+dx)+','+(ccz+dz));if(c)for(const o of c.obs)activeObs.push(o);}
-  if(ENV.t.highway){for(const o of HWP.trees)if(o.ok&&Math.abs(o.x-px)<80&&Math.abs(o.z-pz)<60)activeObs.push(o);for(const o of HWP.solids)if(Math.abs((o.minx+o.maxx)/2-px)<60)activeObs.push(o);}
+  if(ENV.t.highway){for(const o of HWP.trees)if(o.ok&&Math.abs(o.x-px)<80&&Math.abs(o.z-pz)<60)activeObs.push(o);for(const o of HWP.solids)if(Math.abs((o.minx+o.maxx)/2-px)<160&&Math.abs((o.minz+o.maxz)/2-pz)<160)activeObs.push(o);for(const o of AIRPORT.dyn)activeObs.push(o);}
 }
 
 const cTop=new THREE.Color(),cHor=new THREE.Color(),cTmpA=new THREE.Color(),cTmpB=new THREE.Color();
@@ -468,7 +478,7 @@ function setEnvironment(terrain,weather){
   if(weather&&WEATHERS[weather]){ENV.weather=weather;ENV.w=WEATHERS[weather];}
   const w=ENV.w;
   applyLighting();
-  highwayGroup.visible=!!ENV.t.highway;if(ENV.t.highway)trafficStart();else trafficStop();
+  highwayGroup.visible=!!ENV.t.highway;if(ENV.t.highway){buildAirport();trafficStart();}else{trafficStop();if(mode==='jet'){mode='car';}}AIRPORT.group.visible=!!ENV.t.highway;
   if(ENV.t.highway&&terrain)car.lastCP=HIGHWAY_CP;else if(!ENV.t.highway&&car.lastCP===HIGHWAY_CP)car.lastCP=0;
   waterMat.color.setHex(w.surface==='wet'?0x2c5f86:0x2f7fb8);
   for(const m of roadMats){m.roughness=w.surface==='wet'?0.35:(w.surface==='snow'?0.95:0.92);m.metalness=w.surface==='wet'?0.35:0;m.envMapIntensity=w.surface==='wet'?1.4:0.3;m.color.setHex(w.surface==='wet'?0x202226:(m.userData.base||0x3a3c40));}
@@ -533,7 +543,7 @@ let trafficLightsOn=false;
   const railMat=new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.7,roughness:0.4});
   HWP.railN=Math.floor(HW.len/HWP.railLen);HWP.railZ=[HW.z-(W/2+0.5),HW.z+(W/2+0.5)];
   for(const side of[-1,1]){const si=side<0?0:1;const r=new THREE.InstancedMesh(new THREE.BoxGeometry(HWP.railLen-0.02,0.3,0.12),railMat,HWP.railN);HWP.rail[si]=r;HWP.railOK[si]=new Uint8Array(HWP.railN).fill(1);
-    for(let i=0;i<HWP.railN;i++){d.rotation.set(0,0,0);d.position.set(HW.x0+(i+0.5)*HWP.railLen,0.7,HWP.railZ[si]);d.updateMatrix();r.setMatrixAt(i,d.matrix);}highwayGroup.add(r);
+    for(let i=0;i<HWP.railN;i++){const rx=HW.x0+(i+0.5)*HWP.railLen;d.rotation.set(0,0,0);d.position.set(rx,0.7,HWP.railZ[si]);if(si===1&&rx>AP.exitX&&rx<AP.exitX+150){d.position.y=-50;HWP.railOK[si][i]=0;}d.updateMatrix();r.setMatrixAt(i,d.matrix);}highwayGroup.add(r);
     const postN=Math.floor(HW.len/8);const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.12,0.75,0.12),concrete,postN);for(let i=0;i<postN;i++){d.rotation.set(0,0,0);d.position.set(HW.x0+i*8,0.37,HW.z+side*(W/2+0.5));d.updateMatrix();posts.setMatrixAt(i,d.matrix);}highwayGroup.add(posts);}
   // sign gantries every 900 m
   const signMat=new THREE.MeshStandardMaterial({color:0x1f6b3a,roughness:0.6}),poleMat=new THREE.MeshStandardMaterial({color:0x777a80,metalness:0.6,roughness:0.5});
@@ -565,11 +575,11 @@ let trafficLightsOn=false;
   // trees and roadside buildings
   const treeN=700;const crowns=new THREE.InstancedMesh(treeCrownGeo,treeMatB,treeN),trunks=new THREE.InstancedMesh(treeTrunkGeo,trunkMat,treeN);const tm={crowns,trunks};
   crowns.castShadow=true;
-  for(let i=0;i<treeN;i++){const r1=hash2(i*3+1,7),r2=hash2(i*5+2,11),r3=hash2(i*7+3,13);const x=HW.x0+r1*HW.len;const side=r2<0.5?-1:1;const z=HW.z+side*(W/2+6+r3*40);const sc=0.7+hash2(i,19)*0.8;
+  for(let i=0;i<treeN;i++){const r1=hash2(i*3+1,7),r2=hash2(i*5+2,11),r3=hash2(i*7+3,13);const x=HW.x0+r1*HW.len;const side=r2<0.5?-1:1;const z=HW.z+side*(W/2+6+r3*40);const sc=0.7+hash2(i,19)*0.8;if(inAirport(x,z)||(side>0&&x>AP.exitX-40&&x<AP.exitX+260))continue;
     d.rotation.set(0,0,0);d.scale.setScalar(sc);d.position.set(x,2.5+3*sc,z);d.updateMatrix();crowns.setMatrixAt(i,d.matrix);d.position.set(x,1.2*sc,z);d.updateMatrix();trunks.setMatrixAt(i,d.matrix);HWP.trees.push({type:1,x:x,y:1,z:z,r:0.45*sc,tree:true,mesh:tm,idx:i,sc:sc,ok:true});}
   d.scale.setScalar(1);highwayGroup.add(crowns);highwayGroup.add(trunks);
   const bMats=[0x8d8f95,0xb9b1a4,0x6f7784,0xd0c8b8,0x4b5564].map(bldgMaterial);
-  for(let i=0;i<90;i++){const r1=hash2(i*13+5,3),r2=hash2(i*17+1,5),r3=hash2(i*19+7,9);const x=HW.x0+r1*HW.len;const side=r2<0.5?-1:1;const w=8+r3*16,dd=8+r2*20,h=6+hash2(i,23)*40;
+  for(let i=0;i<90;i++){const r1=hash2(i*13+5,3),r2=hash2(i*17+1,5),r3=hash2(i*19+7,9);const x=HW.x0+r1*HW.len;const side=r2<0.5?-1:1;const w=8+r3*16,dd=8+r2*20,h=6+hash2(i,23)*40;if(side>0&&x>AP.x0-200&&x<AP.x1+200)continue;
     const m=new THREE.Mesh(bldgGeo,bMats[i%5]);m.scale.set(w,h,dd);m.position.set(x,h/2-0.5,HW.z+side*(W/2+55+r3*120));m.castShadow=true;m.receiveShadow=true;highwayGroup.add(m);}
 })();
 // traffic bots
@@ -937,6 +947,205 @@ function updatePeds(dt){
     if(p.fall>0){g.rotation.x=-Math.PI/2*p.fall;g.position.y+=0.15*p.fall;}
   }
 }
+// ------------------------------------------------------------ airport, airliners, flyable fighter
+const AIRPORT={group:new THREE.Group(),dyn:[],planes:[],built:false,lights:null};AIRPORT.group.visible=false;scene.add(AIRPORT.group);
+const planeWhite=new THREE.MeshStandardMaterial({color:0xf2f3f5,metalness:0.35,roughness:0.35,envMapIntensity:1.2}),planeDark=new THREE.MeshStandardMaterial({color:0x1d2126,metalness:0.6,roughness:0.4}),planeGrey=new THREE.MeshStandardMaterial({color:0x8d939a,metalness:0.7,roughness:0.35,envMapIntensity:1.3});
+const canopyMat=new THREE.MeshStandardMaterial({color:0x202a38,metalness:1,roughness:0.05,transparent:true,opacity:0.85,envMapIntensity:1.8});
+function lathe(points,segs){return new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(p[0],p[1])),segs);}
+function wingGeo(root,tip,span,sweep,thick){ // trapezoid wing, extruded thin, along +x (left) from the fuselage centreline; mirrored by scale
+  const sh=new THREE.Shape();sh.moveTo(0,root/2);sh.lineTo(span,root/2-sweep);sh.lineTo(span,root/2-sweep-tip);sh.lineTo(0,-root/2);sh.lineTo(0,root/2);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:true,bevelThickness:thick*0.4,bevelSize:thick*0.4,bevelSegments:2});g.rotateX(Math.PI/2);g.translate(0,thick/2,0);return g; // x along span, z chord (y up)
+}
+function buildAirliner(liveryHex){
+  const g=new THREE.Group();const L=37;
+  const fus=new THREE.Mesh(lathe([[0,0],[1.2,0.6],[1.9,2.5],[2.05,8],[2.05,24],[1.6,31],[0.9,35],[0.1,37]],20),planeWhite);fus.rotateX(Math.PI/2);fus.rotateZ(Math.PI);fus.position.z=L/2;fus.castShadow=true;g.add(fus); // nose at +z
+  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(2.08,2.08,16,20,1,true),new THREE.MeshStandardMaterial({color:liveryHex,metalness:0.4,roughness:0.35}));stripe.rotation.x=Math.PI/2;stripe.position.set(0,0,L/2-18);stripe.scale.y=1;g.add(stripe);
+  const wing=new THREE.Mesh(wingGeo(6,2,17,7,0.5),planeWhite);wing.position.set(0,-0.9,L/2-18);wing.rotation.z=0.08;wing.castShadow=true;g.add(wing);const wing2=wing.clone();wing2.scale.x=-1;wing2.rotation.z=-0.08;g.add(wing2);
+  for(const sx of[-5.5,5.5]){const eng=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.0,4.5,16),planeGrey);eng.rotation.x=Math.PI/2;eng.position.set(sx,-2.3,L/2-15.5);g.add(eng);const inlet=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,0.3,16),planeDark);inlet.rotation.x=Math.PI/2;inlet.position.set(sx,-2.3,L/2-13.1);g.add(inlet);const pylon=new THREE.Mesh(new THREE.BoxGeometry(0.4,1.4,2.5),planeWhite);pylon.position.set(sx,-1.5,L/2-16.5);g.add(pylon);}
+  const hstab=new THREE.Mesh(wingGeo(3,1.2,6.5,3,0.3),planeWhite);hstab.position.set(0,0.6,-L/2+3);g.add(hstab);const hstab2=hstab.clone();hstab2.scale.x=-1;g.add(hstab2);
+  const vstab=new THREE.Mesh(wingGeo(5,1.5,7,4.5,0.35),new THREE.MeshStandardMaterial({color:liveryHex,metalness:0.4,roughness:0.35}));vstab.rotation.z=Math.PI/2;vstab.position.set(0,1.2,-L/2+3.5);g.add(vstab);
+  const cock=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.6,1.6),canopyMat);cock.position.set(0,0.9,L/2-3.6);g.add(cock);
+  // gear
+  for(const [x,z] of[[0,L/2-5],[-2.2,L/2-19],[2.2,L/2-19]]){const strut=new THREE.Mesh(new THREE.BoxGeometry(0.25,2.2,0.25),planeGrey);strut.position.set(x,-2.8,z);g.add(strut);const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.6,12),planeDark);wh.rotation.z=Math.PI/2;wh.position.set(x,-3.9,z);g.add(wh);}
+  // lights
+  const nav=[makeGlow(0xff3030,2.2),makeGlow(0x30ff50,2.2),makeGlow(0xffffff,3),makeGlow(0xff3030,1.6)];nav[0].position.set(17,-0.9,L/2-25);nav[1].position.set(-17,-0.9,L/2-25);nav[2].position.set(0,-3.2,L/2-6);nav[3].position.set(0,1.5,-L/2+4);for(const n of nav){n.material.opacity=0.9;g.add(n);}
+  g.userData={nav,L};return g;
+}
+// fighter: slim lathe fuselage, canopy, delta wings, twin canted tails, intakes, nozzle + afterburner cone
+const abMat=new THREE.MeshBasicMaterial({color:0x6fb1ff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false});
+function buildFighter(){
+  const g=new THREE.Group();const L=16;
+  const fus=new THREE.Mesh(lathe([[0,0],[0.25,0.5],[0.6,2.2],[0.95,5],[1.05,8.5],[1.0,12],[0.75,15.2],[0.55,16]],18),planeGrey);fus.rotateX(Math.PI/2);fus.rotateZ(Math.PI);fus.position.z=L/2;fus.castShadow=true;g.add(fus);
+  const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2),canopyMat);canopy.scale.set(0.75,0.75,2.4);canopy.position.set(0,0.75,L/2-5.2);g.add(canopy);
+  const spine=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.5,7),planeGrey);spine.position.set(0,0.85,L/2-10.5);g.add(spine);
+  const wing=new THREE.Mesh(wingGeo(6.5,1.2,5.5,4.2,0.22),planeGrey);wing.position.set(0,-0.15,L/2-10.3);wing.castShadow=true;g.add(wing);const wing2=wing.clone();wing2.scale.x=-1;g.add(wing2);
+  for(const sx of[-1.1,1.1]){const in1=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.0,5),planeGrey);in1.position.set(sx*1.3,-0.35,L/2-7.5);g.add(in1);const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.85,0.2),planeDark);mouth.position.set(sx*1.3,-0.35,L/2-5.0);g.add(mouth);}
+  for(const sx of[-1,1]){const tail=new THREE.Mesh(wingGeo(3.2,1,2.6,2.2,0.15),planeGrey);tail.rotation.z=Math.PI/2-sx*0.35;tail.position.set(sx*0.9,0.6,-L/2+2.2);g.add(tail);
+    const hs=new THREE.Mesh(wingGeo(2.4,0.8,2.6,1.8,0.15),planeGrey);hs.position.set(sx>0?0.8:-0.8,-0.1,-L/2+1.5);if(sx<0)hs.scale.x=-1;g.add(hs);}
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.65,1.2,16,1,true),planeDark);nozzle.rotation.x=Math.PI/2;nozzle.position.set(0,0,-L/2+0.4);g.add(nozzle);
+  const ab=new THREE.Mesh(new THREE.ConeGeometry(0.55,5,12,1,true),abMat);ab.rotation.x=Math.PI/2;ab.position.set(0,0,-L/2-2.2);ab.visible=false;g.add(ab);
+  const abGlow=makeGlow(0x7fb8ff,3);abGlow.position.set(0,0,-L/2-0.3);abGlow.material.opacity=0;g.add(abGlow);
+  const nav=[makeGlow(0xff3030,1.4),makeGlow(0x30ff50,1.4),makeGlow(0xffffff,1.6)];nav[0].position.set(5.5,-0.1,L/2-12);nav[1].position.set(-5.5,-0.1,L/2-12);nav[2].position.set(0,1.2,-L/2+3.5);for(const n of nav){n.material.opacity=0.8;g.add(n);}
+  const gear=new THREE.Group();for(const [x,z] of[[0,L/2-3.5],[-1.6,L/2-9.5],[1.6,L/2-9.5]]){const strut=new THREE.Mesh(new THREE.BoxGeometry(0.15,1.6,0.15),planeGrey);strut.position.set(x,-1.2,z);gear.add(strut);const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,12),planeDark);wh.rotation.z=Math.PI/2;wh.position.set(x,-2.0,z);gear.add(wh);}g.add(gear);
+  g.userData={ab,abGlow,gear,nav,L};return g;
+}
+function buildAirport(){
+  if(AIRPORT.built)return;AIRPORT.built=true;const G=AIRPORT.group;const y=0.05;
+  const tarmac=new THREE.MeshStandardMaterial({color:0x5a5c60,roughness:0.95,map:asphaltTex}),concreteMat=new THREE.MeshStandardMaterial({color:0x6b6e72,roughness:0.95,map:asphaltTex});
+  // exit ramp from the highway (diagonal) + access road to the apron
+  const ex=new THREE.Mesh(new THREE.PlaneGeometry(260,12),tarmac);ex.rotation.x=-Math.PI/2;const a=Math.atan2(80,250);ex.rotation.z=-a;ex.position.set(AP.exitX+125,y,HW.z+HW_W/2+4+40);ex.receiveShadow=true;G.add(ex);
+  const acc=new THREE.Mesh(new THREE.PlaneGeometry(12,AP.apZ-80-(HW.z+HW_W/2+84)),tarmac);acc.rotation.x=-Math.PI/2;acc.position.set(AP.exitX+250,y,(HW.z+HW_W/2+84+AP.apZ-80)/2);acc.receiveShadow=true;G.add(acc);
+  const exitSign=new THREE.Mesh(new THREE.PlaneGeometry(6,2.2),signFaceMat(999,1));exitSign.position.set(AP.exitX-60,4.2,HW.z+HW_W/2+3.5);exitSign.rotation.y=-Math.PI/2;G.add(exitSign);
+  {const c=document.createElement('canvas');c.width=512;c.height=192;const g2=c.getContext('2d');g2.fillStyle='#1f6b3a';g2.fillRect(0,0,512,192);g2.strokeStyle='#e9efe6';g2.lineWidth=6;g2.strokeRect(8,8,496,176);g2.fillStyle='#fff';g2.font='bold 56px Arial';g2.textAlign='center';g2.fillText('✈  Airport',256,90);g2.font='bold 36px Arial';g2.fillText('EXIT ONLY  ↗',256,150);exitSign.material=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:0.5});const post=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.5,0.3),planeGrey);post.position.set(AP.exitX-60,2.2,HW.z+HW_W/2+3.5);G.add(post);}
+  // apron, taxiway, runway
+  const apron=new THREE.Mesh(new THREE.PlaneGeometry(AP.apX1-AP.apX0,170),concreteMat);apron.rotation.x=-Math.PI/2;apron.position.set((AP.apX0+AP.apX1)/2,y,AP.apZ);apron.receiveShadow=true;G.add(apron);
+  const twy=new THREE.Mesh(new THREE.PlaneGeometry(AP.rwLen,24),tarmac);twy.rotation.x=-Math.PI/2;twy.position.set(AP.rwX0+AP.rwLen/2,y,AP.twZ);twy.receiveShadow=true;G.add(twy);
+  for(const cx of[AP.rwX0+120,AP.rwX0+AP.rwLen-120,(AP.apX0+AP.apX1)/2]){const con=new THREE.Mesh(new THREE.PlaneGeometry(24,AP.rwZ-AP.twZ+10),tarmac);con.rotation.x=-Math.PI/2;con.position.set(cx,y,(AP.rwZ+AP.twZ)/2);G.add(con);}
+  const con2=new THREE.Mesh(new THREE.PlaneGeometry(24,AP.twZ-AP.apZ),tarmac);con2.rotation.x=-Math.PI/2;con2.position.set((AP.apX0+AP.apX1)/2,y,(AP.twZ+AP.apZ)/2);G.add(con2);
+  const rw=new THREE.Mesh(new THREE.PlaneGeometry(AP.rwLen,AP.rwW),new THREE.MeshStandardMaterial({color:0x3b3d41,roughness:0.95,map:asphaltTex}));rw.rotation.x=-Math.PI/2;rw.position.set(AP.rwX0+AP.rwLen/2,y+0.01,AP.rwZ);rw.receiveShadow=true;G.add(rw);
+  const white=new THREE.MeshBasicMaterial({color:0xe8e6dc}),yellow=new THREE.MeshBasicMaterial({color:0xe8c53a});
+  const cl=new THREE.InstancedMesh(new THREE.PlaneGeometry(18,0.9),white,Math.floor(AP.rwLen/36));const d=new THREE.Object3D();d.rotation.x=-Math.PI/2;for(let i=0;i<cl.count;i++){d.position.set(AP.rwX0+i*36+18,y+0.03,AP.rwZ);d.updateMatrix();cl.setMatrixAt(i,d.matrix);}G.add(cl);
+  for(const end of[0,1]){for(let k=0;k<8;k++){const st=new THREE.Mesh(new THREE.PlaneGeometry(30,1.8),white);st.rotation.x=-Math.PI/2;st.position.set(end?AP.rwX0+AP.rwLen-40:AP.rwX0+40,y+0.03,AP.rwZ-AP.rwW/2+4+k*5.2);G.add(st);}
+    for(const side of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(AP.rwLen,0.6),white);e.rotation.x=-Math.PI/2;e.position.set(AP.rwX0+AP.rwLen/2,y+0.03,AP.rwZ+side*(AP.rwW/2-0.5));G.add(e);}}
+  const tl=new THREE.Mesh(new THREE.PlaneGeometry(AP.rwLen,0.5),yellow);tl.rotation.x=-Math.PI/2;tl.position.set(AP.rwX0+AP.rwLen/2,y+0.03,AP.twZ);G.add(tl);
+  // runway + taxiway edge lights, approach lights (glow at night)
+  const pts=[];for(let x=AP.rwX0;x<=AP.rwX0+AP.rwLen;x+=60){pts.push(x,0.5,AP.rwZ-AP.rwW/2-1,x,0.5,AP.rwZ+AP.rwW/2+1);}for(let x=AP.rwX0;x<=AP.rwX0+AP.rwLen;x+=60){pts.push(x,0.5,AP.twZ-13,x,0.5,AP.twZ+13);}for(let k=1;k<=12;k++){pts.push(AP.rwX0-k*30,0.8+k*0.3,AP.rwZ);}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));AIRPORT.lights=new THREE.Points(lg,new THREE.PointsMaterial({map:glowTex,color:0xfff0c0,size:2.2,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));AIRPORT.lights.frustumCulled=false;G.add(AIRPORT.lights);
+  // terminal, tower, hangar (solid)
+  const term=new THREE.Mesh(bldgGeo,bldgMaterial(0xbfc3c8));term.scale.set(220,16,22);term.position.set((AP.apX0+AP.apX1)/2,8,AP.termZ);term.castShadow=true;term.receiveShadow=true;G.add(term);HWP.solids.push({type:0,minx:term.position.x-110,maxx:term.position.x+110,miny:-1,maxy:16,minz:AP.termZ-11,maxz:AP.termZ+11});
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,3.6,34,12),concreteMat);tower.position.set(AP.apX1+60,17,AP.termZ);tower.castShadow=true;G.add(tower);const cab=new THREE.Mesh(new THREE.CylinderGeometry(6.5,5,5,10),canopyMat);cab.position.set(AP.apX1+60,36,AP.termZ);G.add(cab);HWP.solids.push({type:0,minx:AP.apX1+56,maxx:AP.apX1+64,miny:-1,maxy:40,minz:AP.termZ-4,maxz:AP.termZ+4});
+  const hangar=new THREE.Mesh(bldgGeo,new THREE.MeshStandardMaterial({color:0x7f8691,roughness:0.7,metalness:0.3}));hangar.scale.set(70,18,50);hangar.position.set(AP.apX0-80,9,AP.apZ);hangar.castShadow=true;G.add(hangar);const roof=new THREE.Mesh(new THREE.CylinderGeometry(25,25,70,16,1,false,0,Math.PI),planeGrey);roof.rotation.z=Math.PI/2;roof.rotation.y=Math.PI/2;roof.position.set(AP.apX0-80,18,AP.apZ);G.add(roof);HWP.solids.push({type:0,minx:AP.apX0-115,maxx:AP.apX0-45,miny:-1,maxy:30,minz:AP.apZ-25,maxz:AP.apZ+25});
+  for(let k=0;k<3;k++){const jb=new THREE.Mesh(new THREE.BoxGeometry(3,3.5,26),planeGrey);jb.position.set(AP.apX0+150+k*220,6,AP.termZ+24);G.add(jb);}
+  // parked airliners at gates + the circuit planes
+  const liveries=[0x1f5fbf,0xd93b2b,0x2fa36b,0xe39a1c];
+  for(let k=0;k<2;k++){const pl=buildAirliner(liveries[k]);pl.position.set(AP.apX0+150+k*220,4.4,AP.termZ+52);pl.rotation.y=Math.PI;G.add(pl);for(let m=-1;m<=1;m++)AIRPORT.dyn.push({type:1,x:pl.position.x,y:3,z:pl.position.z-m*12,r:3.2,plane:pl,off:m*12});}
+  for(let k=0;k<3;k++){const pl=buildAirliner(liveries[(k+2)%4]);G.add(pl);const wpi=[15,6,10][k];const wp=CIRCUIT[wpi];pl.position.set(wp.p[0],wp.p[1]>0?wp.p[1]:4.4,wp.p[2]);const nx=CIRCUIT[(wpi+1)%CIRCUIT.length];AIRPORT.planes.push({g:pl,wp:(wpi+1)%CIRCUIT.length,t:0,speed:wp.v,pos:pl.position,vel:new THREE.Vector3(nx.p[0]-wp.p[0],nx.p[1]-wp.p[1],nx.p[2]-wp.p[2]).normalize(),phase:k,wait:wp.wait?wp.wait*0.5:0});}
+  // the fighter on the apron
+  AIRPORT.jetMesh=buildFighter();G.add(AIRPORT.jetMesh);
+  AIRPORT.jetSpawn={x:AP.apX1-120,z:AP.apZ+60,yaw:Math.PI/2};
+  jetReset(true);
+}
+// --- airliner circuit: waypoint loop (taxi → takeoff → climb → pattern → final → land → taxi)
+const CIRCUIT=(function(){const z=AP.rwZ,x0=AP.rwX0,x1=AP.rwX0+AP.rwLen,tz=AP.twZ;return[
+  {p:[x0+100,0,tz],v:12},{p:[x0+100,0,z],v:8},{p:[x0+1400,0,z],v:75,accel:true},{p:[x1+400,60,z],v:95},{p:[x1+1400,260,z+150],v:110},{p:[x1+1800,420,z+900],v:115},{p:[x1,520,z+1500],v:120},{p:[x0-600,520,z+1500],v:120},{p:[x0-1700,400,z+1000],v:110},{p:[x0-2200,260,z+300],v:95},{p:[x0-1600,150,z],v:85},{p:[x0+250,0,z],v:70,land:true},{p:[x1-200,0,z],v:25,roll:true},{p:[x1-120,0,tz],v:12},{p:[x0+800,0,tz],v:16},{p:[x0+600,0,tz],v:0,wait:25}];})();
+const plTmp=new THREE.Vector3(),plTmp2=new THREE.Vector3();
+function planesStep(dt){
+  if(!AIRPORT.built)return;
+  for(const pl of AIRPORT.planes){
+    const wp=CIRCUIT[pl.wp];const tgt=plTmp.set(wp.p[0],wp.p[1]+(wp.p[1]>0?0:4.4),wp.p[2]);
+    if(pl.t<0){pl.t+=dt;continue;}
+    if(pl.wait>0){pl.wait-=dt;pl.speed=0;continue;}
+    const toT=plTmp2.subVectors(tgt,pl.pos);const dist=toT.length();
+    const vt=wp.v;const accel=wp.accel?4.5:wp.land?-3:wp.roll?-4:2.5;
+    if(pl.speed<vt)pl.speed=Math.min(vt,pl.speed+Math.abs(accel)*dt);else pl.speed=Math.max(vt,pl.speed-Math.abs(accel)*dt);
+    if(dist<Math.max(40,pl.speed*1.2)){pl.wp=(pl.wp+1)%CIRCUIT.length;if(CIRCUIT[pl.wp].wait)pl.wait=CIRCUIT[pl.wp].wait;continue;}
+    // steer velocity toward the target with a turn-rate limit
+    toT.normalize();const turn=Math.min(1,dt*(pl.speed>40?0.6:1.5));pl.vel.lerp(toT,turn).normalize();
+    pl.pos.addScaledVector(pl.vel,pl.speed*dt);
+    const gy=4.4;if(pl.pos.y<gy)pl.pos.y=gy;
+    // attitude: heading from velocity, pitch from climb, bank from turn
+    const yaw=Math.atan2(pl.vel.x,pl.vel.z);const pitch=clamp(Math.atan2(pl.vel.y,Math.hypot(pl.vel.x,pl.vel.z))*1.6,-0.25,0.35);
+    const prevYaw=pl.g.rotation.y;let dy=yaw-prevYaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;const bank=clamp(-dy/Math.max(dt,0.001)*1.8,-0.55,0.55);
+    pl.g.rotation.set(0,yaw,0);pl.g.rotateX(-pitch);pl.g.rotateZ(pl.pos.y>10?bank:0);
+    const onGround=pl.pos.y<=gy+0.1;if(pl.g.userData.gearVis!==onGround){pl.g.userData.gearVis=onGround;}
+    // engine sound for the nearest plane handled by Sound.updateJets
+  }
+  for(const o of AIRPORT.dyn){if(o.plane){o.x=o.plane.position.x;o.z=o.plane.position.z+o.off;}}
+}
+// --- the flyable fighter
+const JET={mass:12000,S:38,thrustDry:160000,thrustAB:270000,CL0:0.12,CLa:4.2,aStall:0.32,CD0:0.022,K:0.09,gearH:2.1,
+  p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion(),w:new THREE.Vector3(),throttle:0,ab:false,gear:true,brake:false,alive:true,crashT:0,onGround:true,V:0,alpha:0,G:1,alt:0,vs:0,fuel:1,boarded:false,abT:0,smokeT:0,gearT:0};
+const jIn={pitch:0,roll:0,yaw:0,thrUp:0,thrDn:0,ab:false,brake:false};
+let mode='car';
+const jF=new THREE.Vector3(),jU=new THREE.Vector3(),jR=new THREE.Vector3(),jVb=new THREE.Vector3(),jTmp=new THREE.Vector3(),jTmp2=new THREE.Vector3(),jQi=new THREE.Quaternion();
+function jetReset(park){const sp=AIRPORT.jetSpawn;JET.p.set(sp.x,groundHeight(sp.x,sp.z)+JET.gearH+0.05,sp.z);JET.v.set(0,0,0);JET.w.set(0,0,0);JET.q.setFromAxisAngle(new THREE.Vector3(0,1,0),sp.yaw);JET.throttle=0;JET.ab=false;JET.gear=true;JET.alive=true;JET.crashT=0;JET.onGround=true;JET.fuel=1;AIRPORT.jetMesh.visible=true;}
+function jetStep(dt){
+  const J=JET;if(!J.alive){J.crashT-=dt;if(J.crashT<=0)jetReset(true);return;}
+  jQi.copy(J.q).conjugate();jF.set(0,0,1).applyQuaternion(J.q);jU.set(0,1,0).applyQuaternion(J.q);jR.set(-1,0,0).applyQuaternion(J.q);
+  const boarded=mode==='jet';
+  // throttle / afterburner
+  if(boarded){J.throttle=clamp(J.throttle+(jIn.thrUp-jIn.thrDn)*0.6*dt,0,1);J.ab=jIn.ab&&J.throttle>0.6;}else{J.throttle=Math.max(0,J.throttle-dt);J.ab=false;}
+  const V=J.v.length();J.V=V;const h=Math.max(0,J.p.y-groundHeight(J.p.x,J.p.z));J.alt=h;J.vs=J.v.y;
+  const rho=1.225*Math.exp(-h/9000);const qd=0.5*rho*V*V;
+  jVb.copy(J.v).applyQuaternion(jQi);
+  const alphaRaw=V>2?Math.atan2(-jVb.y,Math.max(0.1,jVb.z)):0,betaRaw=V>2?Math.atan2(jVb.x,Math.max(0.1,jVb.z)):0;J.alpha=alphaRaw;const alpha=clamp(alphaRaw,-0.6,0.6),beta=clamp(betaRaw,-0.5,0.5);
+  let CL=J.CL0+J.CLa*alpha;const aa=Math.abs(alphaRaw);if(aa>J.aStall)CL*=Math.max(0.2,1-(aa-J.aStall)*3.5);CL=clamp(CL,-1.6,1.6);
+  let CD=J.CD0+J.K*CL*CL+(J.gear?0.03:0)+(J.brake&&!J.onGround?0.08:0)+Math.pow(Math.max(0,V-260)/150,2)*0.14;
+  // forces (world)
+  const F=jTmp.set(0,-9.81*J.mass,0);
+  if(V>1){const vdir=jTmp2.copy(J.v).normalize();
+    // lift ⟂ velocity, in the plane of velocity and body-up
+    const ldir=new THREE.Vector3().copy(jU).addScaledVector(vdir,-jU.dot(vdir)).normalize();
+    const maxAero=J.mass*9.81*12;F.addScaledVector(ldir,clamp(qd*J.S*CL,-maxAero,maxAero));F.addScaledVector(vdir,-Math.min(qd*J.S*CD,maxAero));const sideDir=new THREE.Vector3().copy(jR).addScaledVector(vdir,-jR.dot(vdir)).normalize();F.addScaledVector(sideDir,clamp(-qd*J.S*0.9*beta,-maxAero*0.3,maxAero*0.3));}
+  const thrust=(J.ab?J.thrustAB:J.thrustDry)*J.throttle*(J.fuel>0?1:0);F.addScaledVector(jF,thrust);
+  J.G=V>5?Math.abs(qd*J.S*CL)/(J.mass*9.81):1;
+  if(J.ab)J.fuel=Math.max(0,J.fuel-dt/420);else J.fuel=Math.max(0,J.fuel-J.throttle*dt/1800);
+  // moments in body axes: control authority scales with dynamic pressure; static stability pulls nose toward the airflow
+  const qn=clamp(qd/(0.5*1.225*140*140),0,1.6);const wb=J.w.clone().applyQuaternion(jQi); // body rates: x=pitch, y=yaw, z=roll
+  J.stick=J.stick||{p:0,r:0,y:0};const st=J.stick;st.p+=clamp((boarded?jIn.pitch:0)-st.p,-6*dt,6*dt);st.r+=clamp((boarded?jIn.roll:0)-st.r,-8*dt,8*dt);st.y+=clamp((boarded?jIn.yaw:0)-st.y,-4*dt,4*dt);
+  const gLim=J.G>8?Math.max(0,1-(J.G-8)/3):1;const pitchIn=st.p*(st.p>0?gLim:1),rollIn=st.r,yawIn=st.y;
+  wb.x+=(-pitchIn*1.9*qn+alpha*6.5*qn-wb.x*(2.5+qn*2.5))*dt;
+  wb.z+=(rollIn*4.5*qn-wb.z*(3+qn*2))*dt;
+  wb.y+=(yawIn*1.0*qn+beta*4.0*qn-wb.y*(2.2+qn))*dt;
+  // ground handling: spring/damper at each gear point, forces applied where the wheel is so the airframe pitches and rolls properly
+  J.onGround=false;let crash=false;const gy=groundHeight(J.p.x,J.p.z);
+  const gpts=[[0,-J.gearH,6.0],[-1.8,-J.gearH,-1.2],[1.8,-J.gearH,-1.2]];const TQ=new THREE.Vector3();
+  if(J.gear||J.p.y-gy<J.gearH+1.5){
+    for(const gp of gpts){const w=new THREE.Vector3(gp[0],gp[1],gp[2]).applyQuaternion(J.q).add(J.p);const g=groundHeight(w.x,w.z);const pen=g-w.y;
+      if(pen>0){J.onGround=true;const lever=new THREE.Vector3().subVectors(w,J.p);const vAt=new THREE.Vector3().copy(J.w).cross(lever).add(J.v);const sink=-vAt.y;
+        if(!J.gear||sink>9||Math.abs(jR.y)>0.4||jU.y<0.55)crash=true;
+        const k=J.mass*9.81/0.22/2.2,c=J.mass*1.6;const fn=Math.max(0,k*pen+c*sink);
+        const fw=new THREE.Vector3(0,fn,0);
+        // rolling + braking along the heading, strong side grip, nose-wheel steering
+        const fdir=new THREE.Vector3(jF.x,0,jF.z).normalize(),rdir=new THREE.Vector3(jR.x,0,jR.z).normalize();
+        const vf=vAt.dot(fdir),vs=vAt.dot(rdir);const mu=J.brake?0.55:0.02;fw.addScaledVector(fdir,-sgn(vf)*Math.min(mu*fn,Math.abs(vf)*J.mass/3/dt));
+        let steer=0;if(gp[2]>0)steer=yawIn*0.5*clamp(1-V/60,0.15,1);const sideV=vs+steer*Math.max(V,1);fw.addScaledVector(rdir,-clamp(sideV*J.mass/3/dt,-0.9*fn,0.9*fn));
+        F.add(fw);TQ.add(new THREE.Vector3().crossVectors(lever,fw));}}
+  }
+  // apply ground torques in body axes (pitch 90e3, yaw 150e3, roll 25e3 kg·m²)
+  if(TQ.lengthSq()>0){const tb=TQ.applyQuaternion(jQi);wb.x+=tb.x/90000*dt;wb.y+=tb.y/150000*dt;wb.z+=tb.z/25000*dt;if(J.onGround){wb.x*=Math.max(0,1-3*dt);wb.z*=Math.max(0,1-3*dt);}}
+  if(J.p.y<gy+0.8)crash=true;
+  // buildings
+  for(const o of HWP.solids){if(o.type!==0)continue;if(J.p.x>o.minx-6&&J.p.x<o.maxx+6&&J.p.z>o.minz-6&&J.p.z<o.maxz+6&&J.p.y<o.maxy+2)crash=true;}
+  if(crash&&V>12){jetCrash();return;}
+  // integrate
+  J.v.addScaledVector(F,dt/J.mass);J.p.addScaledVector(J.v,dt);
+  J.w.copy(wb).applyQuaternion(J.q);
+  const hx=J.w.x*0.5*dt,hy=J.w.y*0.5*dt,hz=J.w.z*0.5*dt,qx=J.q.x,qy=J.q.y,qz=J.q.z,qw=J.q.w;
+  J.q.x+=hx*qw+hy*qz-hz*qy;J.q.y+=hy*qw+hz*qx-hx*qz;J.q.z+=hz*qw+hx*qy-hy*qx;J.q.w+=-hx*qx-hy*qy-hz*qz;J.q.normalize();
+  if(J.onGround&&V<0.3&&J.throttle<0.02){J.v.multiplyScalar(0);}
+  // gear auto: retract above 60 m when climbing (if boarded and not toggled), extend below 120 m and slow
+  if(boarded){if(J.gear&&h>80&&J.v.y>2&&J.gearAuto!==false)J.gear=false;if(!J.gear&&h<90&&V<110&&J.v.y<0)J.gear=true;}
+  // vapor + afterburner visuals
+  const ud=AIRPORT.jetMesh.userData;ud.ab.visible=J.ab;if(J.ab){ud.ab.scale.set(0.9+Math.random()*0.3,0.8+Math.random()*0.6,0.9+Math.random()*0.3);ud.abGlow.material.opacity=0.9;}else ud.abGlow.material.opacity=J.throttle>0.3?0.3*J.throttle:0;
+  ud.gear.visible=J.gear;
+  if((J.G>4.5||aa>0.25)&&V>80&&Math.random()<0.6){for(const sx of[-5.5,5.5]){const wt=jTmp2.set(sx,0,-2).applyQuaternion(J.q).add(J.p);spawnParticle(smokeP,wt.x,wt.y,wt.z,0.3,0);}}
+}
+function jetCrash(){const J=JET;J.alive=false;J.crashT=4;AIRPORT.jetMesh.visible=false;for(let i=0;i<40;i++){spawnParticle(fireP,J.p.x,J.p.y,J.p.z,6,4);spawnParticle(smokeP,J.p.x,J.p.y+1,J.p.z,6,3);}spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,30,0x8d939a,1);spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,20,0,0);Sound.crunch(400000);car.shake=Math.max(car.shake,0.6);HWS.pileMsg='Jet destroyed';HWS.pileMsgT=4;}
+function jetVisuals(){if(!AIRPORT.built)return;const m=AIRPORT.jetMesh;m.position.copy(JET.p);m.quaternion.copy(JET.q);
+  const lit=trafficLightsOn;for(const pl of AIRPORT.planes)for(const n of pl.g.userData.nav)n.material.opacity=lit?0.95:0.35;for(const n of m.userData.nav)n.material.opacity=lit?0.9:0.3;if(AIRPORT.lights)AIRPORT.lights.material.opacity=lit?0.95:0;}
+function nearJet(){if(!AIRPORT.built||!ENV.t.highway)return false;const dx=JET.p.x-pos.x,dz=JET.p.z-pos.z;return dx*dx+dz*dz<12*12&&JET.onGround&&JET.alive;}
+function toggleBoard(){
+  if(mode==='car'){if(!nearJet())return;mode='jet';camMode=0;JET.boarded=true;input.gas=input.brake=input.left=input.right=0;input.hb=true;HWS.pileMsg='Boarded. Shift = throttle, S pull up, A/D roll, Space afterburner, E to get out';HWS.pileMsgT=6;}
+  else if(JET.onGround&&JET.V<2&&JET.alive){mode='car';JET.throttle=0;JET.ab=false;const side=jTmp.copy(jR).multiplyScalar(-10);spawnAt(JET.p.x+side.x,JET.p.z+side.z,Math.atan2(jF.x,jF.z),false);input.hb=false;}
+}
+const jetHud=document.getElementById('jet'),adi=document.getElementById('adi'),adiCtx=adi.getContext('2d');let jetHudCache='';
+function updateJetHUD(){
+  const show=mode==='jet';jetHud.classList.toggle('show',show);adi.classList.toggle('show',show);document.getElementById('hud').style.display=show?'none':'';hwEl.style.display=show?'none':'';if(!show)return;const J=JET;
+  const kts=Math.round(J.V*1.944),ft=Math.round(J.alt*3.281),hdg=((Math.round(Math.atan2(jF.x,jF.z)*180/Math.PI)+360)%360);
+  const h='<div><span>Airspeed</span><b>'+kts+' kts</b></div><div><span>Altitude</span><b>'+ft+' ft</b></div><div><span>Heading</span><b>'+String(hdg).padStart(3,'0')+'°</b></div><div><span>Vertical</span><b>'+(J.vs*197).toFixed(0)+' fpm</b></div><div><span>Throttle</span><b>'+Math.round(J.throttle*100)+'%'+(J.ab?' AB':'')+'</b></div><div><span>G</span><b>'+J.G.toFixed(1)+'</b></div><div><span>Gear</span><b>'+(J.gear?'DOWN':'UP')+'</b></div><div><span>Fuel</span><b>'+Math.round(J.fuel*100)+'%</b></div>'+(Math.abs(J.alpha)>J.aStall*0.85&&J.V>20?'<div style="color:#ff7a5a"><b>STALL</b></div>':'')+(!J.alive?'<div style="color:#ff7a5a"><b>DESTROYED — respawning</b></div>':'');
+  if(h!==jetHudCache){jetHud.innerHTML=h;jetHudCache=h;}
+  // attitude indicator: pitch ladder rotated by bank, flight-path marker
+  const c=adiCtx,W=adi.width,H=adi.height;c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);
+  const pitch=Math.asin(clamp(jF.y,-1,1)),bank=Math.atan2(jR.y,jU.y);c.rotate(-bank);
+  c.strokeStyle='rgba(120,255,140,0.9)';c.lineWidth=2;c.font='13px Arial';c.fillStyle='rgba(120,255,140,0.9)';c.textAlign='center';
+  for(let d=-60;d<=60;d+=10){const yy=(pitch*180/Math.PI-d)*4.2;if(Math.abs(yy)>H/2)continue;const w=d===0?120:50;c.beginPath();c.moveTo(-w,yy);c.lineTo(-18,yy);c.moveTo(18,yy);c.lineTo(w,yy);c.stroke();if(d!==0){c.fillText(Math.abs(d),-w-14,yy+4);c.fillText(Math.abs(d),w+14,yy+4);}}
+  c.restore();
+  // fixed aircraft symbol + flight path marker
+  c.strokeStyle='rgba(255,230,120,0.95)';c.lineWidth=2.5;c.beginPath();c.moveTo(W/2-40,H/2);c.lineTo(W/2-12,H/2);c.lineTo(W/2,H/2+8);c.lineTo(W/2+12,H/2);c.lineTo(W/2+40,H/2);c.stroke();
+  if(J.V>10){const vdx=J.v.clone().normalize();const fx=J.v.clone().applyQuaternion(jQi).normalize();const px=-fx.x*160,py=-fx.y*160;c.strokeStyle='rgba(120,255,140,0.95)';c.beginPath();c.arc(W/2+px,H/2+py,7,0,Math.PI*2);c.moveTo(W/2+px-7,H/2+py);c.lineTo(W/2+px-16,H/2+py);c.moveTo(W/2+px+7,H/2+py);c.lineTo(W/2+px+16,H/2+py);c.moveTo(W/2+px,H/2+py-7);c.lineTo(W/2+px,H/2+py-14);c.stroke();}
+  c.fillStyle='rgba(120,255,140,0.9)';c.font='bold 14px Arial';c.textAlign='left';c.fillText(kts+' KT',12,H/2+5);c.textAlign='right';c.fillText(ft+' FT',W-12,H/2+5);
+}
 // ------------------------------------------------------------ runway
 const runwayGroup=new THREE.Group();runwayGroup.visible=false;scene.add(runwayGroup);
 (function buildRunway(){
@@ -1288,7 +1497,7 @@ function physicsStep(dt){
   if(car.reverse){throttle=input.brake;brake=fwdSpeed<-0.6?input.gas:0;}
   else{throttle=input.gas;brake=fwdSpeed>0.6?input.brake:0;}
   if(!engineOK)throttle=0;
-  if(race.state==='countdown'){throttle=0;brake=1;}
+  if(race.state==='countdown'||mode==='jet'){throttle=0;brake=1;}
   car.throttle=throttle;car.brake=brake;car.handbrake=input.hb;
   const steerMax=lerp(T.steerLow,T.steerHigh,clamp(speed/38,0,1));
   const steerTarget=(input.left-input.right)*steerMax;
@@ -1739,6 +1948,17 @@ const Sound={
       const rpm=(a.type.slow?1400:2200)+a.speed*(a.type.slow?30:55);v.o.frequency.setTargetAtTime(rpm/60*(a.type.slow?1.2:2.1)*dop,t,0.05);v.f.frequency.setTargetAtTime(a.type.slow?350:700,t,0.1);
       v.g.gain.setTargetAtTime(Math.max(0,1-d/60)*0.08*(a.type.slow?1.6:1),t,0.08);}
   },
+  updateJet(dt){if(!this.ready||!AIRPORT.built)return;const c=this.ctx,t=c.currentTime;
+    if(!this.jetGain){this.jetGain=c.createGain();this.jetGain.gain.value=0;const n=c.createBufferSource();n.buffer=this.noise;n.loop=true;this.jetFilt=c.createBiquadFilter();this.jetFilt.type='bandpass';this.jetFilt.Q.value=0.8;this.jetFilt.frequency.value=600;n.connect(this.jetFilt);this.jetFilt.connect(this.jetGain);this.jetGain.connect(this.master);n.start();
+      this.jetOsc=c.createOscillator();this.jetOsc.type='sawtooth';const lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.value=220;this.jetOscGain=c.createGain();this.jetOscGain.gain.value=0;this.jetOsc.connect(lf);lf.connect(this.jetOscGain);this.jetOscGain.connect(this.master);this.jetOsc.start();}
+    const J=JET;const d=mode==='jet'?0:Math.hypot(J.p.x-pos.x,J.p.z-pos.z);const att=mode==='jet'?1:Math.max(0,1-d/400);
+    const thr=J.alive?J.throttle:0;const vol=att*(0.06+thr*0.25+(J.ab?0.25:0)+Math.min(0.15,J.V/400*0.15));
+    this.jetGain.gain.setTargetAtTime(vol,t,0.1);this.jetFilt.frequency.setTargetAtTime(400+thr*1800+(J.ab?900:0)+J.V*2,t,0.1);
+    this.jetOsc.frequency.setTargetAtTime(40+thr*70+(J.ab?30:0),t,0.1);this.jetOscGain.gain.setTargetAtTime(att*(0.04+thr*0.1+(J.ab?0.12:0)),t,0.1);
+    // nearest airliner flyover rumble
+    let best=1e9;for(const pl of AIRPORT.planes){const dd=Math.hypot(pl.pos.x-camera.position.x,pl.pos.y-camera.position.y,pl.pos.z-camera.position.z);if(dd<best)best=dd;}
+    if(!this.plGain){this.plGain=c.createGain();this.plGain.gain.value=0;const n2=c.createBufferSource();n2.buffer=this.noise;n2.loop=true;const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=260;n2.connect(f2);f2.connect(this.plGain);this.plGain.connect(this.master);n2.start();}
+    this.plGain.gain.setTargetAtTime(Math.max(0,1-best/500)*0.35,t,0.2);},
   updateSiren(dt){if(!this.ready)return;const c=this.ctx,t=c.currentTime;if(!this.sirenOsc){this.sirenOsc=c.createOscillator();this.sirenOsc.type='triangle';this.sirenGain=c.createGain();this.sirenGain.gain.value=0;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=1.5;this.sirenOsc.connect(f);f.connect(this.sirenGain);this.sirenGain.connect(this.master);this.sirenOsc.start();}
     const v=this._sirenVol;this._sirenVol=0;const ph=(t%1.6)/1.6;const fr=ph<0.5?600+ph*2*600:1200-(ph-0.5)*2*600;this.sirenOsc.frequency.setTargetAtTime(fr,t,0.02);this.sirenGain.gain.setTargetAtTime(v*0.12,t,0.08);},
   pop(vol){if(!this.ready)return;const c=this.ctx,t=c.currentTime;const n=c.createBufferSource();n.buffer=this.noise;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(120,t+0.08);const g=c.createGain();g.gain.setValueAtTime(vol*0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09);n.connect(f);f.connect(g);g.connect(this.master);n.start(t);n.stop(t+0.1);},
@@ -1777,6 +1997,11 @@ window.addEventListener('keydown',e=>{
   const tag=e.target&&e.target.tagName;
   if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'){if(e.code==='Escape')toggleTune(false);return;}
   if(paused){start();e.preventDefault();return;}
+  if(mode==='jet'){const c=e.code;e.preventDefault();
+    if(c==='KeyW'||c==='ArrowUp')jIn.pitch=-1;else if(c==='KeyS'||c==='ArrowDown')jIn.pitch=1;else if(c==='KeyA'||c==='ArrowLeft')jIn.roll=1;else if(c==='KeyD'||c==='ArrowRight')jIn.roll=-1;else if(c==='KeyQ')jIn.yaw=1;else if(c==='KeyE'&&!e.repeat){toggleBoard();}else if(c==='ShiftLeft'||c==='ShiftRight')jIn.thrUp=1;else if(c==='ControlLeft'||c==='ControlRight')jIn.thrDn=1;else if(c==='Space')jIn.ab=true;else if(c==='KeyB')JET.brake=true;else if(c==='KeyG'&&!e.repeat){JET.gear=!JET.gear;JET.gearAuto=false;}
+    else if(c==='KeyC'&&!e.repeat)camMode=(camMode+1)%3;else if(c==='KeyR'&&!e.repeat)jetReset(true);else if(c==='KeyM'&&!e.repeat){muted=!muted;Sound.setMuted(muted);}else if(c==='Escape'){paused=true;helpEl.style.display='flex';}
+    if(c==='KeyX')jIn.yaw=-1;return;}
+  if(e.code==='KeyE'&&!e.repeat){toggleBoard();return;}
   const k=keyMap[e.code];
   if(k){if(k==='hb')input.hb=true;else input[k]=1;e.preventDefault();}
   if(e.repeat)return;
@@ -1786,7 +2011,7 @@ window.addEventListener('keydown',e=>{
   else if(e.code==='KeyM'){muted=!muted;Sound.setMuted(muted);}
   else if(e.code==='Escape'){if(paused)start();else{paused=true;helpEl.style.display='flex';}}
 });
-window.addEventListener('keyup',e=>{const k=keyMap[e.code];if(k){if(k==='hb')input.hb=false;else input[k]=0;}const a=keyActions[e.code];if(a){if(a==='steer'||a==='steerR')input.right=0;else if(a==='steerL')input.left=0;else if(a==='gas'||a==='brake')input[a]=0;else if(a==='hb')input.hb=false;}});
+window.addEventListener('keyup',e=>{const c=e.code;if(c==='KeyW'||c==='ArrowUp'||c==='KeyS'||c==='ArrowDown')jIn.pitch=0;if(c==='KeyA'||c==='ArrowLeft'||c==='KeyD'||c==='ArrowRight')jIn.roll=0;if(c==='KeyQ'||c==='KeyX')jIn.yaw=0;if(c==='ShiftLeft'||c==='ShiftRight')jIn.thrUp=0;if(c==='ControlLeft'||c==='ControlRight')jIn.thrDn=0;if(c==='Space')jIn.ab=false;if(c==='KeyB')JET.brake=false;const k=keyMap[e.code];if(k){if(k==='hb')input.hb=false;else input[k]=0;}const a=keyActions[e.code];if(a){if(a==='steer'||a==='steerR')input.right=0;else if(a==='steerL')input.left=0;else if(a==='gas'||a==='brake')input[a]=0;else if(a==='hb')input.hb=false;}});
 window.addEventListener('keydown',e=>{if(!pad.learn&&!keyActions[e.code])pad.active=false;},true); // keyboard takes over until the pad is touched again
 window.addEventListener('blur',()=>{input.gas=input.brake=input.left=input.right=0;input.hb=false;});
 // ---- gamepad: standard layout by default, plus a learn mode for pads that report differently
@@ -1856,6 +2081,8 @@ function pollGamepad(dt){
   let anyEdge=false;for(let i=0;i<gp.buttons.length;i++){const d=bval(gp,i)>0.5?1:0;const was=pad.prev['b'+i]||0;pad.prev['b'+i]=d;if(d&&!was)anyEdge=true;}
   if(paused){if(anyEdge||(gas>0.5&&pad.active)){pad.active=true;start();}return;}
   if(!pad.active)return;
+  if(mode==='jet'){jIn.roll=-steer;const ry=gp.axes.length>3?dz(aval(gp,3)):dz(aval(gp,1));jIn.pitch=ry;jIn.thrUp=gas;jIn.thrDn=brake;jIn.ab=readMap(gp,padMap.nos)>0.5;JET.brake=eHb;if(eReset){JET.gear=!JET.gear;JET.gearAuto=false;}if(eCam)camMode=(camMode+1)%3;if(eMenu)toggleBoard();if(ePause){paused=true;helpEl.style.display='flex';}return;}
+  if(eMenu&&nearJet()){toggleBoard();return;}
   input.left=steer<0?-steer:0;input.right=steer>0?steer:0;input.gas=gas;input.brake=brake;input.hb=eHb;
   if(eNos)input.nosPress=true;
   if(eCam)camMode=(camMode+1)%3;
@@ -1896,8 +2123,10 @@ document.getElementById('touchtoggle').addEventListener('click',()=>{touchEl.cla
 for(const b of touchEl.querySelectorAll('.tb')){
   const k=b.dataset.k;
   const down=e=>{e.preventDefault();b.classList.add('down');if(paused)start();
+    if(k==='board'){toggleBoard();return;}
+    if(mode==='jet'){if(k==='left')jIn.roll=1;else if(k==='right')jIn.roll=-1;else if(k==='gas')jIn.thrUp=1;else if(k==='brake')jIn.thrDn=1;else if(k==='hb')jIn.pitch=1;else if(k==='nos')jIn.ab=true;else if(k==='cam')camMode=(camMode+1)%3;else if(k==='reset')jetReset(true);return;}
     if(k==='nos')input.nosPress=true;else if(k==='cam')camMode=(camMode+1)%3;else if(k==='reset')onReset();else if(k==='hb')input.hb=true;else input[k]=1;};
-  const upf=e=>{e.preventDefault();b.classList.remove('down');if(k==='hb')input.hb=false;else if(k==='gas'||k==='brake'||k==='left'||k==='right')input[k]=0;};
+  const upf=e=>{e.preventDefault();b.classList.remove('down');if(mode==='jet'){if(k==='left'||k==='right')jIn.roll=0;else if(k==='gas')jIn.thrUp=0;else if(k==='brake')jIn.thrDn=0;else if(k==='hb')jIn.pitch=0;else if(k==='nos')jIn.ab=false;return;}if(k==='hb')input.hb=false;else if(k==='gas'||k==='brake'||k==='left'||k==='right')input[k]=0;};
   b.addEventListener('pointerdown',down);b.addEventListener('pointerup',upf);b.addEventListener('pointercancel',upf);b.addEventListener('pointerleave',upf);
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
@@ -2021,7 +2250,7 @@ applyTune();
 
 // ------------------------------------------------------------ mod scripts
 const modHooks=[];
-const game={step:(dt)=>{physicsStep(dt);raceStep(dt);trafficStep(dt);},crashBot,spawnDebris,MODELS,car,T,MODS,RC,ENV,pos,vel,wheels,traffic,ai,race,applyTune,applyLighting,setEnvironment,refreshTune,startRace,endRace,resetCar,spawn:(x,z,yaw)=>spawnAt(x,z,yaw||0,false),onFrame:fn=>{if(typeof fn==='function')modHooks.push(fn);},THREE,scene,camera,Sound,groundHeight};
+const game={step:(dt)=>{physicsStep(dt);raceStep(dt);trafficStep(dt);if(ENV.t.highway){planesStep(dt);jetStep(dt);}},crashBot,spawnDebris,MODELS,JET,AIRPORT,car,T,MODS,RC,ENV,pos,vel,wheels,traffic,ai,race,applyTune,applyLighting,setEnvironment,refreshTune,startRace,endRace,resetCar,spawn:(x,z,yaw)=>spawnAt(x,z,yaw||0,false),onFrame:fn=>{if(typeof fn==='function')modHooks.push(fn);},THREE,scene,camera,Sound,groundHeight};
 function runModScript(src){
   const msg=document.getElementById('modmsg');
   try{const fn=new Function('game',src);fn(game);msg.textContent='Mod running'+(modHooks.length?' · '+modHooks.length+' frame hook(s)':'')+'.';refreshTune();}
@@ -2055,7 +2284,8 @@ function updateHUD(){
   for(const k in H.z){const v=Math.round(clamp(car.dmg[k],0,1)*20);if(v!==zoneCache[k]){zoneCache[k]=v;H.z[k].setAttribute('fill',dmgColor(v/20));}}
   drawRPM();
   let s='';
-  if(car.totaled)s='Totaled<small>Press R to respawn at the last checkpoint</small>';
+  if(mode==='car'&&nearJet()&&car.speed<4)s='Press E to board the jet';
+  else if(car.totaled)s='Totaled<small>Press R to respawn at the last checkpoint</small>';
   else if(car.stall>0)s='Engine stalled<small>restarting…</small>';
   else if(up.y<0.45&&car.speed<3)s='Press R to flip the car';
   else if(car.inWater)s='In the lake<small>Press R to go back to the last checkpoint</small>';
@@ -2090,7 +2320,8 @@ function frame(now){
   const rawDt=Math.min(1,(now-last)/1000);let dt=Math.min(0.05,rawDt);last=now;
   updateChunks(pos.x,pos.z);
   dt*=MODS.timeScale;if(car.slowmo>0){car.slowmo-=rawDt;dt*=0.3;}
-  if(!paused){acc+=dt;let n=0;while(acc>=STEP&&n<8){physicsStep(STEP);raceStep(STEP);trafficStep(STEP);acc-=STEP;n++;}if(n>=8)acc=0;}
+  if(!paused){acc+=dt;let n=0;while(acc>=STEP&&n<8){physicsStep(STEP);raceStep(STEP);trafficStep(STEP);if(ENV.t.highway){planesStep(STEP);jetStep(STEP);}acc-=STEP;n++;}if(n>=8)acc=0;}
+  jetVisuals();
   updateAiVisuals();trafficVisuals();updateStreetLights();
   // visuals
   carGroup.position.copy(pos);carGroup.quaternion.copy(quat);
@@ -2112,7 +2343,13 @@ function frame(now){
   updateParticles(dt);updatePrecip(dt);updateDebris(dt);updateProps(dt);updatePeds(dt);updateSkyProps(dt);
   // camera
   const yaw=Math.atan2(fwd.x,fwd.z);
-  if(camMode===0){
+  if(mode==='jet'){
+    const J=JET;const back=camMode===1?0:1;
+    if(camMode===2){tA.set(0,0.9,2.4).applyQuaternion(J.q).add(J.p);camera.position.copy(tA);camQ.copy(J.q);tmpQ.setFromAxisAngle(axisY,Math.PI);camQ.multiply(tmpQ);camera.quaternion.copy(camQ);camPos.copy(camera.position);}
+    else{const dist=camMode===1?60:26;camT.copy(J.p).addScaledVector(jF,-dist).addScaledVector(jU,dist*0.28);const gy=groundHeight(camT.x,camT.z)+1.5;if(camT.y<gy)camT.y=gy;camPos.lerp(camT,1-Math.exp(-4*rawDt));camLook.copy(J.p).addScaledVector(jF,30);camera.position.copy(camPos);camera.up.copy(jU).lerp(axisY,0.35).normalize();camera.lookAt(camLook);camera.up.set(0,1,0);}
+    if(J.V>20&&Math.abs(J.alpha)>J.aStall*0.8){const b=0.08;camera.position.x+=(Math.random()-0.5)*b;camera.position.y+=(Math.random()-0.5)*b;}
+    camera.fov=70+(J.ab?6:0)+clamp((J.V-150)/150,0,1)*10;camera.updateProjectionMatrix();
+  }else if(camMode===0){
     camT.set(pos.x-Math.sin(yaw)*7.2,pos.y+2.9,pos.z-Math.cos(yaw)*7.2);
     const gy=groundHeight(camT.x,camT.z)+0.9;if(camT.y<gy)camT.y=gy;
     camPos.lerp(camT,1-Math.exp(-6*rawDt));
@@ -2128,15 +2365,15 @@ function frame(now){
   car.shake=Math.max(0,car.shake-dt*1.4);
   const sh=car.shake*0.25+(nosOn?0.05:0)+(car.speed>50?0.008:0);
   if(sh>0){camera.position.x+=(Math.random()-0.5)*sh;camera.position.y+=(Math.random()-0.5)*sh;camera.position.z+=(Math.random()-0.5)*sh;}
-  camera.fov=65+(nosOn?8:0)+clamp(car.speed-30,0,30)*0.25;camera.updateProjectionMatrix();
-  {const t=MODS.timeOfDay;const dayF=clamp(Math.sin((t-6)/14*Math.PI),-0.25,1);const el=dayF*1.1;sun.position.set(pos.x+Math.cos(el)*77,pos.y+Math.sin(Math.max(el,0.08))*110,pos.z+Math.cos(el)*55);sun.target.position.copy(pos);skyDome.position.copy(camera.position);}
+  if(mode!=='jet'){camera.fov=65+(nosOn?8:0)+clamp(car.speed-30,0,30)*0.25;camera.updateProjectionMatrix();}
+  {const t=MODS.timeOfDay;const dayF=clamp(Math.sin((t-6)/14*Math.PI),-0.25,1);const el=dayF*1.1;const fp=mode==='jet'?JET.p:pos;sun.position.set(fp.x+Math.cos(el)*77,fp.y+Math.sin(Math.max(el,0.08))*110,fp.z+Math.cos(el)*55);sun.target.position.copy(fp);skyDome.position.copy(camera.position);}
   for(let i=0;i<modHooks.length;i++){try{modHooks[i](dt);}catch(err){modHooks.splice(i--,1);console.warn('mod hook removed:',err);}}
-  Sound.update(dt);Sound.updateSiren(dt);Sound.updateTraffic(dt);
-  updateHUD();updateRaceHUD();updateHighwayHUD();
+  Sound.update(dt);Sound.updateSiren(dt);Sound.updateTraffic(dt);Sound.updateJet(dt);
+  updateHUD();updateRaceHUD();updateHighwayHUD();updateJetHUD();
   {const u=compMat.uniforms;u.speedBlur.value=clamp((car.speed-25)/45,0,1)*(camMode===0?1:0.6)+(car.nos.timer>0?0.5:0);u.bloom.value=trafficLightsOn?1.1:0.25;brightMat.uniforms.threshold.value=trafficLightsOn?0.6:0.92;u.vignette.value=trafficLightsOn?0.5:0.3;u.wet.value=ENV.w.precip===1&&camMode>0?1:0;u.time.value=performance.now()*0.001;const dusk=Math.abs(MODS.timeOfDay-19.5)<1.5||Math.abs(MODS.timeOfDay-6)<1.2;u.tint.value.setRGB(dusk?1.06:1,dusk?0.97:1,dusk?0.9:trafficLightsOn?1.05:1);}
   renderWithFX();
 }
-window.__ridge={car,pos,vel,wheels,input,chunks,T,applyTune,setEnvironment,ENV,RC,race,ai,startRace,endRace,runwayT,traffic,MODS,HWS,game,runModScript,HWP,peds,pieces,fallers,activeObs};
+window.__ridge={car,pos,vel,wheels,input,chunks,T,applyTune,setEnvironment,ENV,RC,race,ai,startRace,endRace,runwayT,traffic,MODS,HWS,game,runModScript,HWP,peds,pieces,fallers,activeObs,AIRPORT,JET,jIn,toggleBoard,getMode:()=>mode,setMode:m=>{mode=m;}};
 loadModels();
 resetCar(true);updateChunks(0,0);
 for(let i=0;i<40;i++)updateChunks(0,0); // preload start area
