@@ -12,7 +12,7 @@ Play it on GitHub Pages (or any web server). `index.html` holds the whole game; 
 - Real car models (Kenney Car Kit) for you and the traffic, working brake lights, turn signals, headlights, sirens
 - Post-processing (bloom, speed blur, grading), day/night cycle with street lights and lit windows, rain-wet roads, clouds
 - Cockpit view with steering wheel, gauges and a working rear-view mirror
-- Airport off the highway exit: airliners taxi, take off, fly a pattern and land; a fighter jet on the apron you can board (E) and fly with real flight physics — lift, stall, induced drag, afterburner, landing gear — with a HUD
+- Airport off the highway exit: airliners taxi, take off, fly a pattern and land; a fighter jet on the apron and two airliners at the gates you can board (E) and fly with real flight physics — ISA atmosphere, lift and stall, induced and wave drag, engine spool, flaps, adverse yaw, G-limits with grey-out, landing gear and hard-landing damage — with a HUD, contrails and wingtip vortices
 - Get out and walk (F): third-person on foot, run, jump, get back in the car or board the jet
 - Police escalation: pursuit, gunfire from cruisers, roadblocks, a helicopter with a searchlight; auto graphics quality
 - Keyboard, touch, and any gamepad (standard layout, or map the buttons once)

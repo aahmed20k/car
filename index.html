@@ -72,6 +72,7 @@
   #jet b{font-size:15px}
   #adi{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;z-index:3;opacity:.9}
   #adi.show{display:block}
+  #gout{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .25s}
   #highway{position:fixed;top:14px;left:14px;z-index:3;pointer-events:none;display:none;font-size:13px;font-variant-numeric:tabular-nums;min-width:170px}
   #highway.show{display:block}
   #highway div{display:flex;justify-content:space-between;gap:16px}
@@ -103,7 +104,7 @@
     </svg>
   </div>
 </div>
-<div id="race" class="panel"></div><div id="highway" class="panel"></div><div id="jet" class="panel"></div><canvas id="adi" width="360" height="300"></canvas><div id="runway" class="panel"><div><span>0–60</span><b id="rw60">—</b></div><div><span>0–100</span><b id="rw100">—</b></div><div><span>⅛ mile</span><b id="rw8">—</b></div><div><span>¼ mile</span><b id="rw4">—</b></div><div><span>Top speed</span><b id="rwtop">—</b></div><div style="opacity:.6;margin-top:4px"><span>Stop to reset</span></div></div>
+<div id="race" class="panel"></div><div id="highway" class="panel"></div><div id="jet" class="panel"></div><canvas id="adi" width="360" height="300"></canvas><div id="gout"></div><div id="runway" class="panel"><div><span>0–60</span><b id="rw60">—</b></div><div><span>0–100</span><b id="rw100">—</b></div><div><span>⅛ mile</span><b id="rw8">—</b></div><div><span>¼ mile</span><b id="rw4">—</b></div><div><span>Top speed</span><b id="rwtop">—</b></div><div style="opacity:.6;margin-top:4px"><span>Stop to reset</span></div></div>
 <button id="touchtoggle">Touch controls</button>
 <button id="tunetoggle">Tune car (Tab)</button>
 <div id="padchip">No controller — press a button on it</div>
@@ -131,7 +132,7 @@ game.onFrame(dt=>{ if(game.car.speed>50) game.car.nos.charges=game.T.nosCharges;
       <tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Mute / pause</td></tr>
       <tr><td><kbd>F</kbd></td><td>Get out and walk around when stopped. On foot: <kbd>W</kbd>/<kbd>S</kbd> walk, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>Shift</kbd> run, <kbd>Space</kbd> jump, <kbd>C</kbd> camera, <kbd>E</kbd> get back in (car or jet)</td></tr>
       <tr><td><kbd>Tab</kbd></td><td>Setup — terrain and weather, races against tunable AI cars, car tuning and body shape</td></tr>
-      <tr><td>Airport</td><td>On the Highway, take the signed Airport exit (about a mile in). Drive up to the fighter on the apron and press <kbd>E</kbd> to board. In the air: <kbd>Shift</kbd>/<kbd>Ctrl</kbd> throttle, <kbd>S</kbd> pull up, <kbd>W</kbd> push down, <kbd>A</kbd>/<kbd>D</kbd> roll, <kbd>Q</kbd>/<kbd>X</kbd> rudder, <kbd>Space</kbd> afterburner, <kbd>G</kbd> gear, <kbd>B</kbd> brakes, <kbd>E</kbd> get out when stopped. Stall under ~115 kts.</td></tr>
+      <tr><td>Airport</td><td>On the Highway, take the signed Airport exit (about a mile in). Drive up to the fighter on the apron and press <kbd>E</kbd> to board. In the air: <kbd>Shift</kbd>/<kbd>Ctrl</kbd> throttle, <kbd>S</kbd> pull up, <kbd>W</kbd> push down, <kbd>A</kbd>/<kbd>D</kbd> roll, <kbd>Q</kbd>/<kbd>X</kbd> rudder, <kbd>Space</kbd> afterburner, <kbd>G</kbd> gear, <kbd>B</kbd> brakes, <kbd>E</kbd> get out when stopped. Stall under ~115 kts. The two airliners at the gates fly too: drive under one and press <kbd>E</kbd>. <kbd>F</kbd> flaps, <kbd>A</kbd>/<kbd>D</kbd> steer the nosewheel on the ground; taxi out to the runway, flaps 1, rotate at about 150 kts and fly it like the heavy it is.</td></tr>
       <tr><td>Highway</td><td>Pick the Highway terrain: six lanes of traffic with real drivers and real collisions. Barriers, guardrails and trees break if you hit them hard enough. Drivers climb out of wrecks. Near-misses build a combo; wrecks and pile-ups score on their own.</td></tr>
       <tr><td>Runway</td><td>Pick the Runway terrain for a 2-mile drag strip with live 0–60, ⅛ and ¼ mile timing</td></tr>
       <tr><td>Controller</td><td>Pair it, press any button. Left stick or D-pad steers, right trigger gas, left trigger brake, A nitrous, B handbrake, X camera, Y flip/respawn, Start pause, Select setup. <span id="padstate" style="opacity:.75">No controller yet.</span> If buttons do the wrong thing, open setup (Tab) and use Map controller.</td></tr>
@@ -1134,12 +1135,13 @@ function buildAirport(){
   for(let k=0;k<3;k++){const jb=new THREE.Mesh(new THREE.BoxGeometry(3,3.5,26),planeGrey);jb.position.set(AP.apX0+150+k*220,6,AP.termZ+24);G.add(jb);}
   // parked airliners at gates + the circuit planes
   const liveries=[0x1f5fbf,0xd93b2b,0x2fa36b,0xe39a1c];
-  for(let k=0;k<2;k++){const pl=buildAirliner(liveries[k]);pl.position.set(AP.apX0+150+k*220,4.4,AP.termZ+52);pl.rotation.y=Math.PI;G.add(pl);for(let m=-1;m<=1;m++)AIRPORT.dyn.push({type:1,x:pl.position.x,y:3,z:pl.position.z-m*12,r:3.2,plane:pl,off:m*12});}
+  AIRPORT.craft=[];
+  for(let k=0;k<2;k++){const pl=buildAirliner(liveries[k]);G.add(pl);const e=makeCraftEntry(CRAFT.airliner,pl,{x:AP.apX0+150+k*220,z:AP.termZ+52,yaw:0});AIRPORT.craft.push(e);for(let m=-1;m<=1;m++)AIRPORT.dyn.push({type:1,x:pl.position.x,y:3,z:pl.position.z-m*12,r:3.2,plane:pl,off:m*12});}
   for(let k=0;k<3;k++){const pl=buildAirliner(liveries[(k+2)%4]);G.add(pl);const wpi=[15,6,10][k];const wp=CIRCUIT[wpi];pl.position.set(wp.p[0],wp.p[1]>0?wp.p[1]:4.4,wp.p[2]);const nx=CIRCUIT[(wpi+1)%CIRCUIT.length];AIRPORT.planes.push({g:pl,wp:(wpi+1)%CIRCUIT.length,t:0,speed:wp.v,pos:pl.position,vel:new THREE.Vector3(nx.p[0]-wp.p[0],nx.p[1]-wp.p[1],nx.p[2]-wp.p[2]).normalize(),phase:k,wait:wp.wait?wp.wait*0.5:0});}
   // the fighter on the apron
   AIRPORT.jetMesh=buildFighter();G.add(AIRPORT.jetMesh);
   AIRPORT.jetSpawn={x:AP.apX1-120,z:AP.apZ+60,yaw:Math.PI/2};
-  jetReset(true);
+  AIRPORT.rw={x0:AP.rwX0,x1:AP.rwX0+AP.rwLen,z:AP.rwZ};const fe=makeCraftEntry(CRAFT.fighter,AIRPORT.jetMesh,AIRPORT.jetSpawn);AIRPORT.craft.unshift(fe);JET.entry=null;loadCraft(fe);
 }
 // --- airliner circuit: waypoint loop (taxi → takeoff → climb → pattern → final → land → taxi)
 const CIRCUIT=(function(){const z=AP.rwZ,x0=AP.rwX0,x1=AP.rwX0+AP.rwLen,tz=AP.twZ;return[
@@ -1166,11 +1168,25 @@ function planesStep(dt){
     const onGround=pl.pos.y<=gy+0.1;if(pl.g.userData.gearVis!==onGround){pl.g.userData.gearVis=onGround;}
     // engine sound for the nearest plane handled by Sound.updateJets
   }
-  for(const o of AIRPORT.dyn){if(o.plane){o.x=o.plane.position.x;o.z=o.plane.position.z+o.off;}}
+  for(const o of AIRPORT.dyn){if(o.plane){const f=jTmp.set(0,0,1).applyQuaternion(o.plane.quaternion);o.x=o.plane.position.x+f.x*o.off;o.z=o.plane.position.z+f.z*o.off;}}
 }
 // --- the flyable fighter
-const JET={mass:12000,S:38,thrustDry:160000,thrustAB:270000,CL0:0.12,CLa:4.2,aStall:0.32,CD0:0.022,K:0.09,gearH:2.1,
-  p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion(),w:new THREE.Vector3(),throttle:0,ab:false,gear:true,brake:false,alive:true,crashT:0,onGround:true,V:0,alpha:0,G:1,alt:0,vs:0,fuel:1,boarded:false,abT:0,smokeT:0,gearT:0};
+// Aircraft specs. The fighter is F-16-ish, the airliner is a 737-class twin. Both run through the same flight model.
+const CRAFT={
+  fighter:{name:'Fighter',mass:12000,S:38,thrustDry:160000,thrustAB:270000,hasAB:true,CL0:0.12,CLa:4.2,aStall:0.32,CD0:0.022,K:0.09,gearH:2.1,
+    gpts:[[0,6.0],[-1.8,-1.2],[1.8,-1.2]],I:[90e3,150e3,25e3],ctl:{p:6.0,r:5.5,y:1.2},stab:{a:9,b:4.0},damp:{p:3,r:3,y:2.2},spool:1.1,flaps:false,flapCL:0,flapCD:0,maxG:9,gLim:8,camDist:26,camUp:0.28,span:5.5,engines:[[0,-0.3,-7]],sinkMax:9,sndPitch:1,fov:70},
+  airliner:{name:'Airliner',mass:62000,S:125,thrustDry:230000,thrustAB:0,hasAB:false,CL0:0.28,CLa:5.3,aStall:0.27,CD0:0.027,K:0.046,gearH:4.4,
+    gpts:[[0,13.5],[-3.6,-1.6],[3.6,-1.6]],I:[5.5e6,8.5e6,2.8e6],ctl:{p:1.6,r:1.5,y:0.35},stab:{a:9,b:7},damp:{p:3.5,r:3.5,y:3},spool:3.2,flaps:true,flapCL:0.75,flapCD:0.035,maxG:3.8,gLim:2.5,camDist:75,camUp:0.22,span:17,engines:[[-5.5,-2.3,-1],[5.5,-2.3,-1]],sinkMax:5,sndPitch:0.55,fov:62}};
+const JET={mass:12000,S:38,thrustDry:160000,thrustAB:270000,CL0:0.12,CLa:4.2,aStall:0.32,CD0:0.022,K:0.09,gearH:2.1,craft:null,mesh:null,entry:null,
+  p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion(),w:new THREE.Vector3(),throttle:0,thr:0,ab:false,gear:true,brake:false,alive:true,crashT:0,onGround:true,V:0,alpha:0,G:1,gSmooth:1,alt:0,vs:0,fuel:1,boarded:false,abT:0,smokeT:0,gearT:0,flaps:0,flapT:0,buffet:0,mach:0};
+const CRAFT_STATE_KEYS=['throttle','thr','ab','gear','alive','crashT','onGround','fuel','flaps','flapT','gearAuto'];
+function saveCraft(){const e=JET.entry;if(!e)return;const st=e.state;st.p.copy(JET.p);st.v.copy(JET.v);st.q.copy(JET.q);st.w.copy(JET.w);for(const k of CRAFT_STATE_KEYS)st[k]=JET[k];}
+function loadCraft(e){ // make this aircraft the one the flight model runs
+  saveCraft();const c=e.spec;Object.assign(JET,{mass:c.mass,S:c.S,thrustDry:c.thrustDry,thrustAB:c.thrustAB,CL0:c.CL0,CLa:c.CLa,aStall:c.aStall,CD0:c.CD0,K:c.K,gearH:c.gearH});JET.craft=c;JET.mesh=e.mesh;JET.entry=e;
+  const st=e.state;JET.p.copy(st.p);JET.v.copy(st.v);JET.q.copy(st.q);JET.w.copy(st.w);for(const k of CRAFT_STATE_KEYS)JET[k]=st[k];JET.V=JET.v.length();JET.G=JET.gSmooth=1;JET.stick=null;}
+function makeCraftEntry(spec,mesh,spawn){const st={p:new THREE.Vector3(spawn.x,groundHeight(spawn.x,spawn.z)+spec.gearH+0.05,spawn.z),v:new THREE.Vector3(),q:new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),spawn.yaw),w:new THREE.Vector3(),throttle:0,thr:0,ab:false,gear:true,alive:true,crashT:0,onGround:true,fuel:1,flaps:0,flapT:0,gearAuto:true};
+  mesh.position.copy(st.p);mesh.quaternion.copy(st.q);return {spec,mesh,spawn,state:st};}
+function nearestCraft(x,z,r){let best=null,bd=r*r;for(const e of AIRPORT.craft){const p=e===JET.entry?JET.p:e.mesh.position;const dx=p.x-x,dz=p.z-z;const d2=dx*dx+dz*dz;const reach=e.spec===CRAFT.airliner?r*2.2:r;if(d2<reach*reach&&d2<bd*(reach/r)*(reach/r)){const alive=e===JET.entry?JET.alive:e.state.alive;const V=e===JET.entry?JET.V:0;const g=e===JET.entry?(JET.onGround||JET.alt<JET.gearH+0.6):true;if(alive&&V<3&&g){best=e;bd=d2;}}}return best;}
 const jIn={pitch:0,roll:0,yaw:0,thrUp:0,thrDn:0,ab:false,brake:false};
 let mode='car';
 // ---- on foot: third-person character, walk/run/jump, get in and out of the car or jet
@@ -1188,11 +1204,12 @@ function getOut(){
   HWS.pileMsg='On foot: W/S walk, A/D turn, Shift run, Space jump, E to get back in';HWS.pileMsgT=5;
 }
 function nearCar(){const dx=pos.x-PLAYER.x,dz=pos.z-PLAYER.z;return dx*dx+dz*dz<4.5*4.5;}
-function nearJetFoot(){if(!AIRPORT.built||!ENV.t.highway)return false;const dx=JET.p.x-PLAYER.x,dz=JET.p.z-PLAYER.z;return dx*dx+dz*dz<11*11&&JET.alive&&JET.V<3;}
+function nearJetFoot(){if(!AIRPORT.built||!ENV.t.highway)return false;return !!nearestCraft(PLAYER.x,PLAYER.z,11);}
+function boardMsg(){const C=JET.craft;return C===CRAFT.airliner?'Boarded the airliner. Shift = throttle, F = flaps, G = gear, B = brakes, A/D steer on the ground. Rotate at ~150 kts with flaps 1':'Boarded. Shift = throttle, S pull up, A/D roll, Space afterburner, E to get out';}
 function getIn(force){
   if(mode!=='foot'||(PLAYER.down>0&&!force))return;
   if(force||nearCar()){mode='car';PLAYER.g.visible=false;input.hb=false;return;}
-  if(nearJetFoot()){mode='jet';PLAYER.g.visible=false;camMode=0;JET.boarded=true;HWS.pileMsg='Boarded. Shift = throttle, S pull up, A/D roll, Space afterburner, E to get out';HWS.pileMsgT=6;}
+  const e=nearestCraft(PLAYER.x,PLAYER.z,11);if(e){if(e!==JET.entry)loadCraft(e);mode='jet';PLAYER.g.visible=false;camMode=0;JET.boarded=true;HWS.pileMsg=boardMsg();HWS.pileMsgT=7;}
 }
 const pTmp=new THREE.Vector3();
 function footStep(dt){
@@ -1218,56 +1235,64 @@ function footStep(dt){
   const g=P.g;g.position.set(P.x,P.y,P.z);g.rotation.set(0,P.yaw,0);const sw=Math.sin(P.walk)*(fIn.run?0.9:0.55)*(P.speed!==0?1:0);P.lg[0].rotation.x=sw;P.lg[1].rotation.x=-sw;P.ar[0].rotation.x=-sw*0.8;P.ar[1].rotation.x=sw*0.8;
   if(P.down>0){g.rotation.x=-Math.PI/2*Math.min(1,(4-P.down)*3);g.position.y+=0.15;}
 }
+let vapDt=0.016;const camUpV=new THREE.Vector3(0,1,0);const gEl=document.getElementById('gout');
 const jF=new THREE.Vector3(),jU=new THREE.Vector3(),jR=new THREE.Vector3(),jVb=new THREE.Vector3(),jTmp=new THREE.Vector3(),jTmp2=new THREE.Vector3(),jQi=new THREE.Quaternion();
-function jetReset(park){const sp=AIRPORT.jetSpawn;JET.p.set(sp.x,groundHeight(sp.x,sp.z)+JET.gearH+0.05,sp.z);JET.v.set(0,0,0);JET.w.set(0,0,0);JET.q.setFromAxisAngle(new THREE.Vector3(0,1,0),sp.yaw);JET.throttle=0;JET.ab=false;JET.gear=true;JET.alive=true;JET.crashT=0;JET.onGround=true;JET.fuel=1;AIRPORT.jetMesh.visible=true;}
+function jetReset(park){const sp=(JET.entry&&JET.entry.spawn)||AIRPORT.jetSpawn;JET.p.set(sp.x,groundHeight(sp.x,sp.z)+JET.gearH+0.05,sp.z);JET.v.set(0,0,0);JET.w.set(0,0,0);JET.q.setFromAxisAngle(new THREE.Vector3(0,1,0),sp.yaw);JET.throttle=0;JET.thr=0;JET.ab=false;JET.gear=true;JET.gearAuto=true;JET.alive=true;JET.crashT=0;JET.onGround=true;JET.fuel=1;JET.flaps=0;JET.flapT=0;JET.stick=null;JET.G=JET.gSmooth=1;if(JET.mesh)JET.mesh.visible=true;}
 function jetStep(dt){
   const J=JET;if(!J.alive){J.crashT-=dt;if(J.crashT<=0)jetReset(true);return;}
   jQi.copy(J.q).conjugate();jF.set(0,0,1).applyQuaternion(J.q);jU.set(0,1,0).applyQuaternion(J.q);jR.set(-1,0,0).applyQuaternion(J.q);
   const boarded=mode==='jet';
   // throttle / afterburner
-  if(boarded){J.throttle=clamp(J.throttle+(jIn.thrUp-jIn.thrDn)*0.6*dt,0,1);J.ab=jIn.ab&&J.throttle>0.6;}else{J.throttle=Math.max(0,J.throttle-dt);J.ab=false;}
+  const C=J.craft||CRAFT.fighter;
+  if(boarded){J.throttle=clamp(J.throttle+(jIn.thrUp-jIn.thrDn)*0.6*dt,0,1);J.ab=C.hasAB&&jIn.ab&&J.throttle>0.6;}else{J.throttle=Math.max(0,J.throttle-dt);J.ab=false;}
+  // engines spool: the lever moves instantly, the turbines don't
+  J.thr+=(J.throttle-J.thr)*(1-Math.exp(-dt/C.spool));if(J.ab)J.abT=Math.min(1,J.abT+dt/0.6);else J.abT=Math.max(0,J.abT-dt/0.4);
+  // flaps travel slowly
+  J.flapT+=clamp(J.flaps-J.flapT,-dt/6,dt/6);
   const V=J.v.length();J.V=V;const h=Math.max(0,J.p.y-groundHeight(J.p.x,J.p.z));J.alt=h;J.vs=J.v.y;
-  const rho=1.225*Math.exp(-h/9000);const qd=0.5*rho*V*V;
+  const temp=288.15-0.0065*Math.min(h,11000);const rho=1.225*Math.pow(temp/288.15,4.256);const a=Math.sqrt(401.87*temp);J.mach=V/a;const qd=0.5*rho*V*V;
   jVb.copy(J.v).applyQuaternion(jQi);
   const alphaRaw=V>2?Math.atan2(-jVb.y,Math.max(0.1,jVb.z)):0,betaRaw=V>2?Math.atan2(jVb.x,Math.max(0.1,jVb.z)):0;J.alpha=alphaRaw;const alpha=clamp(alphaRaw,-0.6,0.6),beta=clamp(betaRaw,-0.5,0.5);
-  let CL=J.CL0+J.CLa*alpha;const aa=Math.abs(alphaRaw);if(aa>J.aStall)CL*=Math.max(0.2,1-(aa-J.aStall)*3.5);CL=clamp(CL,-1.6,1.6);
-  let CD=J.CD0+J.K*CL*CL+(J.gear?0.03:0)+(J.brake&&!J.onGround?0.08:0)+Math.pow(Math.max(0,V-260)/150,2)*0.14;
+  const aStall=J.aStall+C.flapCL*J.flapT*0.04;let CL=J.CL0+J.CLa*alpha+C.flapCL*J.flapT;const aa=Math.abs(alphaRaw);if(aa>aStall)CL*=Math.max(0.2,1-(aa-aStall)*3.5);CL=clamp(CL,-1.6,2.4);
+  // wave drag past Mach 0.85 — transonic feels like a wall unless you light the burner
+  const mw=Math.max(0,J.mach-0.85);let CD=J.CD0+J.K*CL*CL+(J.gear?0.03:0)+(J.brake&&!J.onGround?0.08:0)+C.flapCD*J.flapT+mw*mw*1.2;
+  J.buffet=clamp((aa-aStall*0.75)/(aStall*0.3),0,1)*clamp(V/60,0,1)+clamp((J.mach-0.92)*8,0,0.6);
   // forces (world)
   const F=jTmp.set(0,-9.81*J.mass,0);
   if(V>1){const vdir=jTmp2.copy(J.v).normalize();
     // lift ⟂ velocity, in the plane of velocity and body-up
     const ldir=new THREE.Vector3().copy(jU).addScaledVector(vdir,-jU.dot(vdir)).normalize();
     const maxAero=J.mass*9.81*12;F.addScaledVector(ldir,clamp(qd*J.S*CL,-maxAero,maxAero));F.addScaledVector(vdir,-Math.min(qd*J.S*CD,maxAero));const sideDir=new THREE.Vector3().copy(jR).addScaledVector(vdir,-jR.dot(vdir)).normalize();F.addScaledVector(sideDir,clamp(-qd*J.S*0.9*beta,-maxAero*0.3,maxAero*0.3));}
-  const thrust=(J.ab?J.thrustAB:J.thrustDry)*J.throttle*(J.fuel>0?1:0);F.addScaledVector(jF,thrust);
-  J.G=V>5?Math.abs(qd*J.S*CL)/(J.mass*9.81):1;
+  const thrust=(J.thrustDry+(J.thrustAB-J.thrustDry)*J.abT)*J.thr*(J.fuel>0?1:0)*(0.35+0.65*rho/1.225);F.addScaledVector(jF,thrust);
+  J.G=V>5?(qd*J.S*CL)/(J.mass*9.81):1;J.gSmooth+=(J.G-J.gSmooth)*(1-Math.exp(-dt*2.5));
   if(J.ab)J.fuel=Math.max(0,J.fuel-dt/420);else J.fuel=Math.max(0,J.fuel-J.throttle*dt/1800);
   // moments in body axes: control authority scales with dynamic pressure; static stability pulls nose toward the airflow
   const qn=clamp(qd/(0.5*1.225*140*140),0,1.6);const wb=J.w.clone().applyQuaternion(jQi); // body rates: x=pitch, y=yaw, z=roll
   J.stick=J.stick||{p:0,r:0,y:0};const st=J.stick;st.p+=clamp((boarded?jIn.pitch:0)-st.p,-6*dt,6*dt);st.r+=clamp((boarded?jIn.roll:0)-st.r,-8*dt,8*dt);st.y+=clamp((boarded?jIn.yaw:0)-st.y,-4*dt,4*dt);
-  const gLim=J.G>8?Math.max(0,1-(J.G-8)/3):1;const pitchIn=st.p*(st.p>0?gLim:1),rollIn=st.r,yawIn=st.y;
-  wb.x+=(-pitchIn*1.9*qn+alpha*6.5*qn-wb.x*(2.5+qn*2.5))*dt;
-  wb.z+=(rollIn*4.5*qn-wb.z*(3+qn*2))*dt;
-  wb.y+=(yawIn*1.0*qn+beta*4.0*qn-wb.y*(2.2+qn))*dt;
+  const gLim=J.G>C.gLim?Math.max(0,1-(J.G-C.gLim)/(C.maxG-C.gLim+0.5)):1;const gNeg=C.maxG>5?-3:-1;const gLimN=J.G<gNeg+1?Math.max(0,1-(gNeg+1-J.G)/1.5):1;const pitchIn=st.p*(st.p>0?gLim:gLimN),rollIn=st.r,yawIn=st.y;
+  wb.x+=(-pitchIn*C.ctl.p*qn+alpha*C.stab.a*qn-wb.x*(C.damp.p+qn*4))*dt;
+  wb.z+=(rollIn*C.ctl.r*qn-wb.z*(C.damp.r+qn*2)+beta*0.8*qn)*dt;   // dihedral: sideslip rolls you
+  wb.y+=(yawIn*C.ctl.y*qn+beta*C.stab.b*qn-wb.y*(C.damp.y+qn)-rollIn*0.18*qn)*dt; // adverse yaw on roll input
   // ground handling: spring/damper at each gear point, forces applied where the wheel is so the airframe pitches and rolls properly
   J.onGround=false;let crash=false;const gy=groundHeight(J.p.x,J.p.z);
-  const gpts=[[0,-J.gearH,6.0],[-1.8,-J.gearH,-1.2],[1.8,-J.gearH,-1.2]];const TQ=new THREE.Vector3();
+  const gpts=C.gpts.map(g=>[g[0],-J.gearH,g[1]]);const TQ=new THREE.Vector3();
   if(J.gear||J.p.y-gy<J.gearH+1.5){
     for(const gp of gpts){const w=new THREE.Vector3(gp[0],gp[1],gp[2]).applyQuaternion(J.q).add(J.p);const g=groundHeight(w.x,w.z);const pen=g-w.y;
       if(pen>0){J.onGround=true;const lever=new THREE.Vector3().subVectors(w,J.p);const vAt=new THREE.Vector3().copy(J.w).cross(lever).add(J.v);const sink=-vAt.y;
-        if(!J.gear||sink>9||Math.abs(jR.y)>0.4||jU.y<0.55)crash=true;
-        const k=J.mass*9.81/0.22/2.2,c=J.mass*1.6;const fn=Math.max(0,k*pen+c*sink);
+        if(!J.gear||sink>C.sinkMax||Math.abs(jR.y)>0.4||jU.y<0.55){crash=true;J.crashWhy=!J.gear?'gear up':sink>C.sinkMax?'sink '+sink.toFixed(1):'attitude';}if(sink>C.sinkMax*0.55&&!J.hardT){J.hardT=1;HWS.pileMsg='Hard landing';HWS.pileMsgT=2;car.shake=Math.max(car.shake,0.5);Sound.crunch(60000);}
+        const k=J.mass*9.81/0.22/2.2,c=J.mass*1.6;const fn=Math.max(0,k*pen+c*sink);J.hardT=Math.max(0,(J.hardT||0)-dt);
         const fw=new THREE.Vector3(0,fn,0);
         // rolling + braking along the heading, strong side grip, nose-wheel steering
         const fdir=new THREE.Vector3(jF.x,0,jF.z).normalize(),rdir=new THREE.Vector3(jR.x,0,jR.z).normalize();
         const vf=vAt.dot(fdir),vs=vAt.dot(rdir);const mu=J.brake?0.55:0.02;fw.addScaledVector(fdir,-sgn(vf)*Math.min(mu*fn,Math.abs(vf)*J.mass/3/dt));
-        let steer=0;if(gp[2]>0)steer=yawIn*0.5*clamp(1-V/60,0.15,1);const sideV=vs+steer*Math.max(V,1);fw.addScaledVector(rdir,-clamp(sideV*J.mass/3/dt,-0.9*fn,0.9*fn));
+        let steer=0;if(gp[2]>0)steer=(yawIn+(C===CRAFT.airliner?-rollIn*0.6:0))*0.5*clamp(1-V/60,0.15,1);const sideV=vs+steer*Math.max(V,1);fw.addScaledVector(rdir,-clamp(sideV*J.mass/3/dt,-0.9*fn,0.9*fn));
         F.add(fw);TQ.add(new THREE.Vector3().crossVectors(lever,fw));}}
   }
   // apply ground torques in body axes (pitch 90e3, yaw 150e3, roll 25e3 kg·m²)
-  if(TQ.lengthSq()>0){const tb=TQ.applyQuaternion(jQi);wb.x+=tb.x/90000*dt;wb.y+=tb.y/150000*dt;wb.z+=tb.z/25000*dt;if(J.onGround){wb.x*=Math.max(0,1-3*dt);wb.z*=Math.max(0,1-3*dt);}}
-  if(J.p.y<gy+0.8)crash=true;
+  if(TQ.lengthSq()>0){const tb=TQ.applyQuaternion(jQi);wb.x+=tb.x/C.I[0]*dt;wb.y+=tb.y/C.I[1]*dt;wb.z+=tb.z/C.I[2]*dt;if(J.onGround){wb.x*=Math.max(0,1-3*dt);wb.z*=Math.max(0,1-3*dt);}}
+  if(J.p.y<gy+0.8){crash=true;J.crashWhy='belly';}
   // buildings
-  for(const o of HWP.solids){if(o.type!==0)continue;if(J.p.x>o.minx-6&&J.p.x<o.maxx+6&&J.p.z>o.minz-6&&J.p.z<o.maxz+6&&J.p.y<o.maxy+2)crash=true;}
+  for(const o of HWP.solids){if(o.type!==0)continue;if(J.p.x>o.minx-6&&J.p.x<o.maxx+6&&J.p.z>o.minz-6&&J.p.z<o.maxz+6&&J.p.y<o.maxy+2){crash=true;J.crashWhy='building';}}
   if(crash&&V>12){jetCrash();return;}
   // integrate
   J.v.addScaledVector(F,dt/J.mass);J.p.addScaledVector(J.v,dt);
@@ -1276,25 +1301,27 @@ function jetStep(dt){
   J.q.x+=hx*qw+hy*qz-hz*qy;J.q.y+=hy*qw+hz*qx-hx*qz;J.q.z+=hz*qw+hx*qy-hy*qx;J.q.w+=-hx*qx-hy*qy-hz*qz;J.q.normalize();
   if(J.onGround&&V<0.3&&J.throttle<0.02){J.v.x=0;J.v.z=0;J.w.multiplyScalar(0.5);}
   // gear auto: retract above 60 m when climbing (if boarded and not toggled), extend below 120 m and slow
-  if(boarded){if(J.gear&&h>80&&J.v.y>2&&J.gearAuto!==false)J.gear=false;if(!J.gear&&h<90&&V<110&&J.v.y<0)J.gear=true;}
+  if(boarded){if(J.gear&&h>80&&J.v.y>2&&J.gearAuto!==false)J.gear=false;if(!J.gear&&h<90&&V<110&&J.v.y<0&&J.gearAuto!==false)J.gear=true;}
   // vapor + afterburner visuals
-  const ud=AIRPORT.jetMesh.userData;ud.ab.visible=J.ab;if(J.ab){ud.ab.scale.set(0.9+Math.random()*0.3,0.8+Math.random()*0.6,0.9+Math.random()*0.3);ud.abGlow.material.opacity=0.9;}else ud.abGlow.material.opacity=J.throttle>0.3?0.3*J.throttle:0;
-  ud.gear.visible=J.gear;
-  if((J.G>4.5||aa>0.25)&&V>80&&Math.random()<0.6){for(const sx of[-5.5,5.5]){const wt=jTmp2.set(sx,0,-2).applyQuaternion(J.q).add(J.p);spawnParticle(smokeP,wt.x,wt.y,wt.z,0.3,0);}}
+  const ud=J.mesh.userData;if(ud.ab){ud.ab.visible=J.abT>0.05;if(J.ab){ud.ab.scale.set((0.9+Math.random()*0.3)*J.abT,(0.8+Math.random()*0.6)*J.abT,0.9+Math.random()*0.3);ud.abGlow.material.opacity=0.9*J.abT;}else ud.abGlow.material.opacity=J.thr>0.3?0.3*J.thr:0;}
+  if(ud.gear)ud.gear.visible=J.gear;
+  // wingtip vortices under load, contrails up high
+  if((J.G>4.5*(C.maxG/9)||aa>aStall*0.75)&&V>60&&Math.random()<0.7){for(const sx of[-C.span,C.span]){const wt=jTmp2.set(sx,0,-2).applyQuaternion(J.q).add(J.p);addVapor(wt,0.25,1.2);}}
+  if(h>2400&&J.thr>0.3){for(const en of C.engines){const wt=jTmp2.set(en[0],en[1],en[2]).applyQuaternion(J.q).add(J.p);addVapor(wt,0.6,7);}}
 }
-function jetCrash(){const J=JET;J.alive=false;J.crashT=4;AIRPORT.jetMesh.visible=false;for(let i=0;i<40;i++){spawnParticle(fireP,J.p.x,J.p.y,J.p.z,6,4);spawnParticle(smokeP,J.p.x,J.p.y+1,J.p.z,6,3);}spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,30,0x8d939a,1);spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,20,0,0);Sound.crunch(400000);car.shake=Math.max(car.shake,0.6);HWS.pileMsg='Jet destroyed';HWS.pileMsgT=4;}
-function jetVisuals(){if(!AIRPORT.built)return;const m=AIRPORT.jetMesh;m.position.copy(JET.p);m.quaternion.copy(JET.q);
-  const lit=trafficLightsOn;for(const pl of AIRPORT.planes)for(const n of pl.g.userData.nav)n.material.opacity=lit?0.95:0.35;for(const n of m.userData.nav)n.material.opacity=lit?0.9:0.3;if(AIRPORT.lights)AIRPORT.lights.material.opacity=lit?0.95:0;}
-function nearJet(){if(!AIRPORT.built||!ENV.t.highway)return false;const dx=JET.p.x-pos.x,dz=JET.p.z-pos.z;return dx*dx+dz*dz<12*12&&(JET.onGround||JET.alt<JET.gearH+0.6)&&JET.V<3&&JET.alive;}
+function jetCrash(){const J=JET;J.alive=false;J.crashT=4;J.mesh.visible=false;for(let i=0;i<40;i++){spawnParticle(fireP,J.p.x,J.p.y,J.p.z,6,4);spawnParticle(smokeP,J.p.x,J.p.y+1,J.p.z,6,3);}spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,30,0x8d939a,1);spawnDebris(J.p.x,J.p.y,J.p.z,J.v.x*0.3,J.v.z*0.3,20,0,0);Sound.crunch(400000);car.shake=Math.max(car.shake,0.6);HWS.pileMsg='Jet destroyed';HWS.pileMsgT=4;}
+function jetVisuals(){if(!AIRPORT.built)return;const m=JET.mesh;m.position.copy(JET.p);m.quaternion.copy(JET.q);updateVapor(vapDt);
+  const lit=trafficLightsOn;for(const pl of AIRPORT.planes)for(const n of pl.g.userData.nav)n.material.opacity=lit?0.95:0.35;for(const e of AIRPORT.craft)for(const n of (e.mesh.userData.nav||[]))n.material.opacity=lit?0.9:0.3;if(AIRPORT.lights)AIRPORT.lights.material.opacity=lit?0.95:0;}
+function nearJet(){if(!AIRPORT.built||!ENV.t.highway)return false;return !!nearestCraft(pos.x,pos.z,12);}
 function toggleBoard(){
-  if(mode==='car'){if(!nearJet())return;mode='jet';camMode=0;JET.boarded=true;input.gas=input.brake=input.left=input.right=0;input.hb=true;HWS.pileMsg='Boarded. Shift = throttle, S pull up, A/D roll, Space afterburner, E to get out';HWS.pileMsgT=6;}
-  else if(JET.onGround&&JET.V<2&&JET.alive){mode='car';JET.throttle=0;JET.ab=false;const side=jTmp.copy(jR).multiplyScalar(-10);spawnAt(JET.p.x+side.x,JET.p.z+side.z,Math.atan2(jF.x,jF.z),false);input.hb=false;}
+  if(mode==='car'){const e=nearestCraft(pos.x,pos.z,12);if(!e)return;if(e!==JET.entry)loadCraft(e);mode='jet';camMode=0;JET.boarded=true;input.gas=input.brake=input.left=input.right=0;input.hb=true;HWS.pileMsg=boardMsg();HWS.pileMsgT=7;}
+  else if((JET.onGround||JET.alt<JET.gearH+0.4)&&JET.V<2&&JET.alive){mode='car';JET.throttle=0;JET.ab=false;const side=jTmp.copy(jR).multiplyScalar(-(JET.craft===CRAFT.airliner?24:10));spawnAt(JET.p.x+side.x,JET.p.z+side.z,Math.atan2(jF.x,jF.z),false);input.hb=false;}
 }
 const jetHud=document.getElementById('jet'),adi=document.getElementById('adi'),adiCtx=adi.getContext('2d');let jetHudCache='';
 function updateJetHUD(){
-  const show=mode==='jet';jetHud.classList.toggle('show',show);adi.classList.toggle('show',show);document.getElementById('hud').style.display=(show||mode==='foot')?'none':'';hwEl.style.display=show?'none':'';if(!show)return;const J=JET;
+  const show=mode==='jet';if(!show)gEl.style.opacity=0;jetHud.classList.toggle('show',show);adi.classList.toggle('show',show);document.getElementById('hud').style.display=(show||mode==='foot')?'none':'';hwEl.style.display=show?'none':'';if(!show)return;const J=JET;
   const kts=Math.round(J.V*1.944),ft=Math.round(J.alt*3.281),hdg=((Math.round(Math.atan2(jF.x,jF.z)*180/Math.PI)+360)%360);
-  const h='<div><span>Airspeed</span><b>'+kts+' kts</b></div><div><span>Altitude</span><b>'+ft+' ft</b></div><div><span>Heading</span><b>'+String(hdg).padStart(3,'0')+'°</b></div><div><span>Vertical</span><b>'+(J.vs*197).toFixed(0)+' fpm</b></div><div><span>Throttle</span><b>'+Math.round(J.throttle*100)+'%'+(J.ab?' AB':'')+'</b></div><div><span>G</span><b>'+J.G.toFixed(1)+'</b></div><div><span>Gear</span><b>'+(J.gear?'DOWN':'UP')+'</b></div><div><span>Fuel</span><b>'+Math.round(J.fuel*100)+'%</b></div>'+(Math.abs(J.alpha)>J.aStall*0.85&&J.V>20?'<div style="color:#ff7a5a"><b>STALL</b></div>':'')+(!J.alive?'<div style="color:#ff7a5a"><b>DESTROYED — respawning</b></div>':'');
+  const h='<div><span>'+(J.craft?J.craft.name:'Jet')+'</span><b>'+(J.mach>0.3?'M '+J.mach.toFixed(2):'')+'</b></div><div><span>Airspeed</span><b>'+kts+' kts</b></div><div><span>Altitude</span><b>'+ft+' ft</b></div><div><span>Heading</span><b>'+String(hdg).padStart(3,'0')+'°</b></div><div><span>Vertical</span><b>'+(J.vs*197).toFixed(0)+' fpm</b></div><div><span>Throttle</span><b>'+Math.round(J.throttle*100)+'%'+(J.ab?' AB':'')+'</b></div><div><span>G</span><b>'+J.G.toFixed(1)+'</b></div><div><span>Gear</span><b>'+(J.gear?'DOWN':'UP')+'</b></div>'+(J.craft&&J.craft.flaps?'<div><span>Flaps</span><b>'+(J.flaps===0?'UP':J.flaps<1?'1':'FULL')+'</b></div>':'')+'<div><span>Fuel</span><b>'+Math.round(J.fuel*100)+'%</b></div>'+(Math.abs(J.alpha)>J.aStall*0.85&&J.V>20?'<div style="color:#ff7a5a"><b>STALL</b></div>':'')+(J.G>(J.craft?J.craft.maxG:9)*0.92&&J.V>20?'<div style="color:#ff7a5a"><b>OVER-G</b></div>':'')+(!J.alive?'<div style="color:#ff7a5a"><b>DESTROYED — respawning</b></div>':'');
   if(h!==jetHudCache){jetHud.innerHTML=h;jetHudCache=h;}
   // attitude indicator: pitch ladder rotated by bank, flight-path marker
   const c=adiCtx,W=adi.width,H=adi.height;c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);
@@ -1463,6 +1490,10 @@ function updatePrecip(dt){
   precipGeo.attributes.position.needsUpdate=true;
 }
 const smokeP=[],fireP=[],dustP=[];
+const VAP_N=600,vapor=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.32,depthWrite:false,fog:true}),VAP_N);vapor.frustumCulled=false;scene.add(vapor);
+const vapP=[];for(let i=0;i<VAP_N;i++)vapP.push({life:0,x:0,y:0,z:0,s:1,g:1});let vapHead=0;const vapM=new THREE.Object3D();
+function addVapor(p,s,life){const v=vapP[vapHead];vapHead=(vapHead+1)%VAP_N;v.life=life;v.max=life;v.x=p.x;v.y=p.y;v.z=p.z;v.s=s;}
+function updateVapor(dt){let any=false;for(let i=0;i<VAP_N;i++){const v=vapP[i];if(v.life>0){v.life-=dt;const k=1-v.life/v.max;vapM.position.set(v.x,v.y,v.z);vapM.scale.setScalar(v.s*(0.6+k*3.5)*(v.life>0?1:0));any=true;}else vapM.scale.setScalar(0);vapM.updateMatrix();vapor.setMatrixAt(i,vapM.matrix);}vapor.instanceMatrix.needsUpdate=true;vapor.visible=any;}
 const dust=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3,0),new THREE.MeshLambertMaterial({color:0xb79b6a,transparent:true,opacity:0.4}),120);scene.add(dust);for(let i=0;i<120;i++)dustP.push({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1});
 function onPavement(x,z){if(ENV.t.highway)return Math.abs(z-HW.z)<HW_W/2;if(ENV.t.runway&&Math.abs(z-RW.z)<RW.w/2&&x>RW.x0-100&&x<RW.x0+RW.len)return true;const r=Math.hypot(x,z);if(r>54&&r<66)return true;if((Math.abs(x)<5&&Math.abs(z)<100)||(Math.abs(z)<5&&Math.abs(x)<100))return true;return false;}
 // debris: glass shards and body pieces that fly off in crashes, bounce and come to rest
@@ -2131,9 +2162,9 @@ const Sound={
     if(!this.jetGain){this.jetGain=c.createGain();this.jetGain.gain.value=0;const n=c.createBufferSource();n.buffer=this.noise;n.loop=true;this.jetFilt=c.createBiquadFilter();this.jetFilt.type='bandpass';this.jetFilt.Q.value=0.8;this.jetFilt.frequency.value=600;n.connect(this.jetFilt);this.jetFilt.connect(this.jetGain);this.jetGain.connect(this.master);n.start();
       this.jetOsc=c.createOscillator();this.jetOsc.type='sawtooth';const lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.value=220;this.jetOscGain=c.createGain();this.jetOscGain.gain.value=0;this.jetOsc.connect(lf);lf.connect(this.jetOscGain);this.jetOscGain.connect(this.master);this.jetOsc.start();}
     const J=JET;const d=mode==='jet'?0:Math.hypot(J.p.x-pos.x,J.p.z-pos.z);const att=mode==='jet'?1:Math.max(0,1-d/400);
-    const thr=J.alive?J.throttle:0;const vol=att*(0.06+thr*0.25+(J.ab?0.25:0)+Math.min(0.15,J.V/400*0.15));
-    this.jetGain.gain.setTargetAtTime(vol,t,0.1);this.jetFilt.frequency.setTargetAtTime(400+thr*1800+(J.ab?900:0)+J.V*2,t,0.1);
-    this.jetOsc.frequency.setTargetAtTime(40+thr*70+(J.ab?30:0),t,0.1);this.jetOscGain.gain.setTargetAtTime(att*(0.04+thr*0.1+(J.ab?0.12:0)),t,0.1);
+    const thr=J.alive?J.thr:0;const vol=att*(0.06+thr*0.25+(J.ab?0.25:0)+Math.min(0.15,J.V/400*0.15));
+    this.jetGain.gain.setTargetAtTime(vol,t,0.1);this.jetFilt.frequency.setTargetAtTime((400+thr*1800+(J.ab?900:0))*(J.craft?J.craft.sndPitch:1)+J.V*2,t,0.1);
+    const sp=J.craft?J.craft.sndPitch:1;this.jetOsc.frequency.setTargetAtTime((40+thr*70+(J.ab?30:0))*sp,t,0.1);this.jetOscGain.gain.setTargetAtTime(att*(0.04+thr*0.1+(J.ab?0.12:0)),t,0.1);
     // nearest airliner flyover rumble
     let best=1e9;for(const pl of AIRPORT.planes){const dd=Math.hypot(pl.pos.x-camera.position.x,pl.pos.y-camera.position.y,pl.pos.z-camera.position.z);if(dd<best)best=dd;}
     if(!this.plGain){this.plGain=c.createGain();this.plGain.gain.value=0;const n2=c.createBufferSource();n2.buffer=this.noise;n2.loop=true;const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=260;n2.connect(f2);f2.connect(this.plGain);this.plGain.connect(this.master);n2.start();}
@@ -2189,7 +2220,7 @@ window.addEventListener('keydown',e=>{
   if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'){if(e.code==='Escape')toggleTune(false);return;}
   if(paused){start();e.preventDefault();return;}
   if(mode==='jet'){const c=e.code;e.preventDefault();
-    if(c==='KeyW'||c==='ArrowUp')jIn.pitch=-1;else if(c==='KeyS'||c==='ArrowDown')jIn.pitch=1;else if(c==='KeyA'||c==='ArrowLeft')jIn.roll=1;else if(c==='KeyD'||c==='ArrowRight')jIn.roll=-1;else if(c==='KeyQ')jIn.yaw=1;else if(c==='KeyE'&&!e.repeat){toggleBoard();}else if(c==='ShiftLeft'||c==='ShiftRight')jIn.thrUp=1;else if(c==='ControlLeft'||c==='ControlRight')jIn.thrDn=1;else if(c==='Space')jIn.ab=true;else if(c==='KeyB')JET.brake=true;else if(c==='KeyG'&&!e.repeat){JET.gear=!JET.gear;JET.gearAuto=false;}
+    if(c==='KeyW'||c==='ArrowUp')jIn.pitch=-1;else if(c==='KeyS'||c==='ArrowDown')jIn.pitch=1;else if(c==='KeyA'||c==='ArrowLeft')jIn.roll=1;else if(c==='KeyD'||c==='ArrowRight')jIn.roll=-1;else if(c==='KeyQ')jIn.yaw=1;else if(c==='KeyE'&&!e.repeat){toggleBoard();}else if(c==='ShiftLeft'||c==='ShiftRight')jIn.thrUp=1;else if(c==='ControlLeft'||c==='ControlRight')jIn.thrDn=1;else if(c==='Space')jIn.ab=true;else if(c==='KeyB')JET.brake=true;else if(c==='KeyG'&&!e.repeat){JET.gear=!JET.gear;JET.gearAuto=false;}else if(c==='KeyF'&&!e.repeat&&JET.craft&&JET.craft.flaps){JET.flaps=JET.flaps>=1?0:Math.min(1,JET.flaps+0.5);HWS.pileMsg='Flaps '+(JET.flaps===0?'up':JET.flaps<1?'1':'full');HWS.pileMsgT=1.5;}
     else if(c==='KeyC'&&!e.repeat)camMode=(camMode+1)%3;else if(c==='KeyR'&&!e.repeat)jetReset(true);else if(c==='KeyM'&&!e.repeat){muted=!muted;Sound.setMuted(muted);}else if(c==='Escape'){paused=true;helpEl.style.display='flex';}
     if(c==='KeyX')jIn.yaw=-1;return;}
   if(mode==='foot'){const c=e.code;e.preventDefault();if(c==='KeyW'||c==='ArrowUp')fIn.fwd=1;else if(c==='KeyS'||c==='ArrowDown')fIn.back=1;else if(c==='KeyA'||c==='ArrowLeft')fIn.left=1;else if(c==='KeyD'||c==='ArrowRight')fIn.right=1;else if(c==='ShiftLeft'||c==='ShiftRight')fIn.run=true;else if(c==='Space'&&!e.repeat)fIn.jump=true;else if(c==='KeyE'&&!e.repeat)getIn();else if(c==='KeyC'&&!e.repeat)camMode=(camMode+1)%2;else if(c==='KeyM'&&!e.repeat){muted=!muted;Sound.setMuted(muted);}else if(c==='Escape'){paused=true;helpEl.style.display='flex';}return;}
@@ -2481,8 +2512,8 @@ function updateHUD(){
   for(const k in H.z){const v=Math.round(clamp(car.dmg[k],0,1)*20);if(v!==zoneCache[k]){zoneCache[k]=v;H.z[k].setAttribute('fill',dmgColor(v/20));}}
   drawRPM();
   let s='';
-  if(mode==='foot'){if(PLAYER.down>0)s=PLAYER.hp!==undefined&&PLAYER.hp<5?'Hit!':'Ouch';else if(nearCar())s='Press E to get in the car';else if(nearJetFoot())s='Press E to board the jet';if(PLAYER.hp!==undefined&&PLAYER.hp<5)s=(s?s+' · ':'')+'Health '+'♥'.repeat(PLAYER.hp)+'♡'.repeat(5-PLAYER.hp);}
-  else if(mode==='car'&&nearJet()&&car.speed<4)s='Press E to board the jet';
+  if(mode==='foot'){if(PLAYER.down>0)s=PLAYER.hp!==undefined&&PLAYER.hp<5?'Hit!':'Ouch';else if(nearCar())s='Press E to get in the car';else if(nearJetFoot())s='Press E to board the '+nearestCraft(PLAYER.x,PLAYER.z,11).spec.name.toLowerCase();if(PLAYER.hp!==undefined&&PLAYER.hp<5)s=(s?s+' · ':'')+'Health '+'♥'.repeat(PLAYER.hp)+'♡'.repeat(5-PLAYER.hp);}
+  else if(mode==='car'&&nearJet()&&car.speed<4)s='Press E to board the '+nearestCraft(pos.x,pos.z,12).spec.name.toLowerCase();
   else if(mode==='car'&&car.speed<1&&car.throttle===0&&!car.totaled&&race.state==='idle')s='<small>F to get out of the car</small>';
   else if(car.totaled)s='Totaled<small>Press R to respawn at the last checkpoint</small>';
   else if(car.stall>0)s='Engine stalled<small>restarting…</small>';
@@ -2516,7 +2547,7 @@ let last=performance.now(),acc=0;const STEP=1/120;
 function frame(now){
   requestAnimationFrame(frame);
   pollGamepad(Math.min(1,(now-last)/1000));
-  const rawDt=Math.min(1,(now-last)/1000);let dt=Math.min(0.05,rawDt);last=now;
+  const rawDt=Math.min(1,(now-last)/1000);let dt=Math.min(0.05,rawDt);last=now;vapDt=rawDt;
   {const fp=mode==='jet'?JET.p:(mode==='foot'?PLAYER.g.position:pos);const alt=mode==='jet'?JET.alt:0;viewChunks=mode==='jet'?7:4;chunkBudget=mode==='jet'?6:2;updateChunks(fp.x,fp.z);updateFarTerrain(fp.x,fp.z,alt);
     // draw distance and fog open up with altitude
     const w=ENV.w;const ext=1+alt/120;scene.fog.near=w.fogNear*MODS.viewDistance*ext;scene.fog.far=Math.max(w.fogFar*MODS.viewDistance*ext,mode==='jet'?1200+alt*8:0);camera.far=Math.max(900,scene.fog.far*1.3);camera.updateProjectionMatrix();skyDome.scale.setScalar(Math.max(1,camera.far/850));}
@@ -2551,9 +2582,15 @@ function frame(now){
   else if(mode==='jet'){
     const J=JET;const back=camMode===1?0:1;
     if(camMode===2){tA.set(0,0.9,2.4).applyQuaternion(J.q).add(J.p);camera.position.copy(tA);camQ.copy(J.q);tmpQ.setFromAxisAngle(axisY,Math.PI);camQ.multiply(tmpQ);camera.quaternion.copy(camQ);camPos.copy(camera.position);}
-    else{const dist=camMode===1?60:26;camT.copy(J.p).addScaledVector(jF,-dist).addScaledVector(jU,dist*0.28);const gy=groundHeight(camT.x,camT.z)+1.5;if(camT.y<gy)camT.y=gy;camPos.lerp(camT,1-Math.exp(-4*rawDt));camLook.copy(J.p).addScaledVector(jF,30);camera.position.copy(camPos);camera.up.copy(jU).lerp(axisY,0.35).normalize();camera.lookAt(camLook);camera.up.set(0,1,0);}
-    if(J.V>20&&Math.abs(J.alpha)>J.aStall*0.8){const b=0.08;camera.position.x+=(Math.random()-0.5)*b;camera.position.y+=(Math.random()-0.5)*b;}
-    camera.fov=70+(J.ab?6:0)+clamp((J.V-150)/150,0,1)*10;camera.updateProjectionMatrix();
+    else{const C=J.craft||CRAFT.fighter;const dist=(camMode===1?2.3:1)*C.camDist*(1+clamp((J.V-100)/400,0,0.35));
+      // chase camera trails the nose a bit and rolls late, so you see the aircraft move before the horizon does
+      camT.copy(J.p).addScaledVector(jF,-dist).addScaledVector(camUpV,dist*C.camUp);const gy=groundHeight(camT.x,camT.z)+1.5;if(camT.y<gy)camT.y=gy;camPos.lerp(camT,1-Math.exp(-5*rawDt));
+      camUpV.lerp(jU,1-Math.exp(-3.5*rawDt)).normalize();camLookT.copy(J.p).addScaledVector(jF,40).addScaledVector(J.v,0.15);camLook.lerp(camLookT,1-Math.exp(-7*rawDt));
+      camera.position.copy(camPos);camera.up.copy(camUpV).lerp(axisY,0.25).normalize();camera.lookAt(camLook);camera.up.set(0,1,0);}
+    if(J.V>20&&J.buffet>0){const b=0.05+J.buffet*0.25;camera.position.x+=(Math.random()-0.5)*b;camera.position.y+=(Math.random()-0.5)*b;}
+    const C2=J.craft||CRAFT.fighter;camera.fov=C2.fov+(J.ab?6:0)+clamp((J.V-150)/200,0,1)*10-clamp((J.gSmooth-3)/6,0,1)*8;camera.updateProjectionMatrix();
+    // G: grey-out when pulling, red-out when pushing
+    const gl=J.gSmooth;const grey=clamp((gl-5.5)/3.5,0,1)*(C2.maxG>5?1:0)+clamp((gl-C2.maxG*0.9)/C2.maxG,0,0.6)*(C2.maxG<=5?1:0);const red=clamp((-gl-1.2)/2,0,1);gEl.style.opacity=Math.max(grey,red*0.8);gEl.style.background=red>grey?'radial-gradient(ellipse at center, rgba(120,0,0,0) 30%, rgba(120,0,0,0.9) 100%)':'radial-gradient(ellipse at center, rgba(0,0,0,0) '+(40-grey*30)+'%, rgba(0,0,0,0.95) 100%)';
   }else if(camMode===0){
     camT.set(pos.x-Math.sin(yaw)*7.2,pos.y+2.9,pos.z-Math.cos(yaw)*7.2);
     const gy=groundHeight(camT.x,camT.z)+0.9;if(camT.y<gy)camT.y=gy;
